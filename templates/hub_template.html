@@ -90,6 +90,7 @@
   }
   .badge.live{background:var(--accent-tint);color:var(--accent);border-color:var(--accent-tint-border);}
   .badge.planned{background:var(--surface-2);color:var(--ink-3);border-color:var(--border);}
+  .badge.construction{background:var(--surface-2);color:var(--warn);border-color:var(--warn);}
   .target-stats{display:flex;flex-wrap:wrap;gap:6px;}
   .target-stat{
     font-family:var(--font-mono);font-size:11px;color:var(--ink-2);
@@ -192,7 +193,7 @@
   <div class="target-heading">
     <span>Choose a target</span>
     <span>·</span>
-    <span>2 live · 4 planned</span>
+    <span><!--XTS_LIVE-->2 live · 4 planned<!--XTS_ELSE-->1 live · 1 under construction · 4 planned<!--XTS_END--></span>
   </div>
   <div class="grid">
 
@@ -210,6 +211,7 @@
       <span class="cta">Open dashboard →</span>
     </a>
 
+<!--XTS_LIVE-->
     <a class="card" href="xts.html">
       <div class="title">Xylazine <span class="badge live">Live</span></div>
       <div class="desc">
@@ -225,6 +227,16 @@
       </div>
       <span class="cta">Open dashboard →</span>
     </a>
+<!--XTS_ELSE-->
+    <div class="card planned">
+      <div class="title">Xylazine <span class="badge construction">Under construction</span></div>
+      <div class="desc">
+        We are correcting some of the xylazine entries and rechecking the results.
+        The dashboard will return once the corrected data have been reviewed.
+      </div>
+      <span class="cta">Coming back soon</span>
+    </div>
+<!--XTS_END-->
 
     <div class="card planned">
       <div class="title">Medetomidine <span class="badge planned">Planned</span></div>
@@ -273,11 +285,11 @@
       <div class="beat-rail"><div class="beat-dot" style="--beat-color:var(--accent);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9.5" width="12" height="8.5" rx="1.7"/><rect x="8" y="4.5" width="12" height="8.5" rx="1.7"/></svg></div><div class="beat-track"></div></div>
       <div class="beat-card">
         <h3>What we checked</h3>
-        <p>We tested <strong>__FTS_LOTS__ batches of fentanyl strips</strong> from __STORY_FTS_BRANDS__ companies and <strong>__XTS_LOTS__ batches of xylazine strips</strong> from __STORY_XTS_BRANDS__ companies. Lab members have sent in __STORY_REPORTS__ test reports so far.</p>
+        <p>We tested <strong>__FTS_LOTS__ batches of fentanyl strips</strong> from __STORY_FTS_BRANDS__ companies<!--XTS_LIVE--> and <strong>__XTS_LOTS__ batches of xylazine strips</strong> from __STORY_XTS_BRANDS__ companies<!--XTS_END-->. Lab members have sent in __STORY_REPORTS__ test reports so far.<!--XTS_LIVE--><!--XTS_ELSE--> The xylazine results are being rechecked and will be back soon.<!--XTS_END--></p>
         <div class="beat-links">
           <a class="beat-btn" href="fts.html">Fentanyl results &rarr;</a>
-          <a class="beat-btn" href="xts.html">Xylazine results &rarr;</a>
-        </div>
+<!--XTS_LIVE-->          <a class="beat-btn" href="xts.html">Xylazine results &rarr;</a>
+<!--XTS_END-->        </div>
       </div>
     </div>
 
@@ -286,8 +298,8 @@
       <div class="beat-card">
         <h3>How they did</h3>
         <p>Most of the time, the strips worked. In plain water, fentanyl strips were right __STORY_FTS_WATER__% of the time. When fentanyl was there, they found it about __STORY_FTS_IN10__ in 10 times.</p>
-        <p>Xylazine strips gave a clear answer in about __STORY_XTS_IN10__ of 10 tests. About __STORY_XTS_FAINT__% of tests gave a faint line that was too hard to call.</p>
-      </div>
+<!--XTS_LIVE-->        <p>Xylazine strips gave a clear answer in about __STORY_XTS_IN10__ of 10 tests. About __STORY_XTS_FAINT__% of tests gave a faint line that was too hard to call.</p>
+<!--XTS_END-->      </div>
     </div>
 
     <div class="beat">
@@ -296,10 +308,10 @@
         <h3>Two limits worth knowing about</h3>
         <ul class="barriers">
           <li>
-            <p><strong>Faint test lines.</strong> At low amounts, some strips show a <span class="peek" tabindex="0" aria-describedby="peek-faint">very faint test line<span class="peek-pop" role="tooltip" id="peek-faint"><img src="__FAINT_PHOTO__" width="547" height="61" alt="A test strip with a very faint test line, marked with an arrow and the label Faint test line"><span class="peek-cap">Example of a very faint test line (see the arrow).</span></span></span>. It is easy to miss, especially in poor light. For fentanyl strips we count any visible line as a negative result. For xylazine strips we call a faint line &ldquo;inconclusive.&rdquo;</p>
+            <p><strong>Faint test lines.</strong> At low amounts, some strips show a <span class="peek" tabindex="0" aria-describedby="peek-faint">very faint test line<span class="peek-pop" role="tooltip" id="peek-faint"><img src="__FAINT_PHOTO__" width="547" height="61" alt="A test strip with a very faint test line, marked with an arrow and the label Faint test line"><span class="peek-cap">Example of a very faint test line (see the arrow).</span></span></span>. It is easy to miss, especially in poor light. For fentanyl strips we count any visible line as a negative result.<!--XTS_LIVE--> For xylazine strips we call a faint line &ldquo;inconclusive.&rdquo;<!--XTS_END--></p>
           </li>
           <li>
-            <p><strong>False alarms from other drugs.</strong> Sometimes a strip says it found the drug when it did not. For fentanyl strips, <a href="fts.html#view=matrix">__STORY_FTS_TOP_INTERFERENT__ is the most common reason</a> (__STORY_FTS_TOP_LOTS__ of __FTS_LOTS__ batches). For xylazine strips, <a href="xts.html#view=matrix">similar medicines like __STORY_XTS_TOP_INTERFERENTS__ can do it</a>.</p>
+            <p><strong>False alarms from other drugs.</strong> Sometimes a strip says it found the drug when it did not. For fentanyl strips, <a href="fts.html#view=matrix">__STORY_FTS_TOP_INTERFERENT__ is the most common reason</a> (__STORY_FTS_TOP_LOTS__ of __FTS_LOTS__ batches).<!--XTS_LIVE--> For xylazine strips, <a href="xts.html#view=matrix">similar medicines like __STORY_XTS_TOP_INTERFERENTS__ can do it</a>.<!--XTS_END--></p>
           </li>
         </ul>
         <p class="coda">Even so, __STORY_FTS_PERFECT__ of the __FTS_LOTS__ fentanyl batches found fentanyl every time and never gave a false alarm in plain water.</p>

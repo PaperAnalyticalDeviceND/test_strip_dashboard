@@ -133,6 +133,9 @@ jobs:
         run: |
           python3 build_hub.py _build/fts.html _build/xts.html _build/progress.html templates/hub_template.html _build/index.html templates/methodology_template.html _build/methodology.html templates/data_use_template.html _build/data-use.html
 
+      - name: Replace the XTS page with the under-construction notice (while common.XTS_UNDER_CONSTRUCTION is set)
+        run: python3 build_xts_placeholder.py _build/xts.html
+
       - name: Wipe secret file before publish
         if: always()
         run: rm -f .secrets/gdrive_sa.json

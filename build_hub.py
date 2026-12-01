@@ -26,7 +26,7 @@ import sys
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import extract_dashboard_data, DASHBOARD_VERSION
+from common import extract_dashboard_data, DASHBOARD_VERSION, XTS_UNDER_CONSTRUCTION
 
 
 def extract_overall(dashboard_html_path):
@@ -75,6 +75,15 @@ def _faint_photo():
     return m.group(1)
 
 
+_XTS_BLOCK = re.compile(r'<!--XTS_LIVE-->(.*?)(?:<!--XTS_ELSE-->(.*?))?<!--XTS_END-->', re.S)
+
+
+def resolve_xts_blocks(html, live):
+    """Template markers <!--XTS_LIVE-->...<!--XTS_ELSE-->...<!--XTS_END--> keep the first part while the
+    xylazine dashboard is live and the (optional) second part while it is under construction."""
+    return _XTS_BLOCK.sub(lambda m: m.group(1) if live else (m.group(2) or ''), html)
+
+
 def main():
     if len(sys.argv) not in (8, 10):
         print(__doc__)
@@ -115,7 +124,7 @@ def main():
         # Landing-page story ("What we've found so far"); all figures come from the dashboards' own data.
         '__STORY_FTS_BRANDS__': str(fts_brands),
         '__STORY_XTS_BRANDS__': str(xts_brands),
-        '__STORY_REPORTS__': str(fts['n_submissions'] + xts['n_submissions']),
+        '__STORY_REPORTS__': str(fts['n_submissions'] + (0 if XTS_UNDER_CONSTRUCTION else xts['n_submissions'])),
         '__STORY_FTS_IN10__': str(round(fts['pooled_fen_rate'] / 10)),
         '__STORY_FTS_WATER__': f"{fts['pooled_wat_rate']:.1f}",
         '__STORY_XTS_IN10__': str(round(xts_strong_frac * 10)),
@@ -134,8 +143,11 @@ def main():
     if missing:
         raise RuntimeError(f'template is missing placeholder(s): {missing}')
 
+    html = resolve_xts_blocks(html, live=not XTS_UNDER_CONSTRUCTION)
     for placeholder, value in replacements.items():
         html = html.replace(placeholder, value)
+    if XTS_UNDER_CONSTRUCTION and re.search(r'__XTS_|__STORY_XTS_|xts\.html', html):
+        raise RuntimeError('hub still mentions the xylazine dashboard while XTS_UNDER_CONSTRUCTION is set; wrap it in <!--XTS_LIVE-->...<!--XTS_END-->')
 
     with open(out_path, 'w', encoding='utf-8') as f:
         f.write(html)

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, noai, noimageai">
+<title>Xylazine dashboard (under construction) — Lieberman Lab</title>
+<style>
+  :root{
+    --bg:#f2f5f3; --surface:#ffffff; --surface-2:#e8ede9; --ink:#131c18; --ink-2:#44544c; --ink-3:#76867d;
+    --border:#d3dbd4; --accent:#0d6e63; --accent-tint:#e2f0ec; --accent-tint-border:#bcdcd3;
+    --warn:#a2650f; --warn-tint:#faf0dd;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#101512; --surface:#161d19; --surface-2:#1d2521; --ink:#e9efe9; --ink-2:#aebbb2; --ink-3:#7c8b82;
+      --border:#2a352e; --accent:#4fbfa8; --accent-tint:#172b27; --accent-tint-border:#25423b; --warn:#d8a45e; --warn-tint:#2d2418; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font-sans);line-height:1.55;}
+  body{max-width:760px;margin:0 auto;padding:28px 24px 72px;}
+  header.masthead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--font-mono);font-size:11.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;}
+  header.masthead .sep{color:var(--border);}
+  h1{font-size:1.8rem;line-height:1.15;margin:4px 0 18px;}
+  .notice{background:var(--warn-tint);border:1px solid var(--warn);border-left:5px solid var(--warn);border-radius:8px;padding:16px 18px;margin:0 0 22px;}
+  .notice strong.tag{display:inline-block;font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--warn);margin-bottom:6px;}
+  .notice p{margin:0 0 10px;color:var(--ink);}
+  .notice p:last-child{margin-bottom:0;}
+  p{color:var(--ink-2);}
+  a{color:var(--accent);}
+  .back{display:inline-block;margin-top:6px;padding:6px 14px;border:1px solid var(--border);border-radius:999px;font-family:var(--font-mono);font-size:12px;text-decoration:none;color:var(--ink-2);background:var(--surface);}
+  .back:hover{color:var(--accent);border-color:var(--accent);}
+  footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--border);font-size:12px;color:var(--ink-3);line-height:1.7;}
+  .disclaimer{margin:20px 0 0; padding:10px 14px; border:1px solid var(--accent-tint-border, var(--border)); border-left:4px solid var(--accent); background:var(--accent-tint); color:var(--ink); font-size:13.5px; font-weight:600; line-height:1.5; border-radius:6px;}
+</style>
+<script data-goatcounter="https://liebermandashboards.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <span>Lieberman Lab</span><span class="sep">·</span>
+  <span>Notre Dame Chemistry &amp; Biochemistry</span>
+</header>
+
+<h1>Xylazine test strip dashboard</h1>
+
+<div class="notice" role="status">
+  <strong class="tag">Under construction</strong>
+  <p>We are correcting some of the xylazine test entries and rechecking the results, so the xylazine dashboard is offline for now.</p>
+  <p>It will return after the corrected data have been reviewed and approved. Please do not rely on earlier xylazine figures you may have seen or saved.</p>
+</div>
+
+<p>The fentanyl strip dashboard and the lot checking progress tracker are not affected.</p>
+<a class="back" href="index.html">&larr; Back to the lot checking program</a>
+
+<footer>
+  <div>__XTS_VERSION_NOTE__</div>
+<p class="disclaimer" role="note">These results are solely the responsibility of the Lieberman Lab and technical contributors to the lot checking project.  They do not represent the official views of the University of Notre Dame.</p>
+</footer>
+</body>
+</html>

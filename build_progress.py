@@ -39,7 +39,7 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (
     parse_xlsx_sheet, excel_serial_to_dt, fix_numeric_id, sanitize_text,
-    extract_dashboard_data, embed_json_in_script, DASHBOARD_VERSION,
+    extract_dashboard_data, embed_json_in_script, DASHBOARD_VERSION, XTS_UNDER_CONSTRUCTION,
 )
 from completion_rules import STRIP_TYPES
 
@@ -473,7 +473,8 @@ def merge_lots(intake_by_lot, dashboards):
         out.append({
             'strip_type': strip_type,
             'strip_type_label': rules['label'] if rules else f'{strip_type} (not yet supported)',
-            'dashboard_href': rules['dashboard_href'] if rules else None,
+            # No link to the xylazine dashboard while it is under construction (common.XTS_UNDER_CONSTRUCTION).
+            'dashboard_href': (None if (XTS_UNDER_CONSTRUCTION and strip_type == 'XTS') else rules['dashboard_href']) if rules else None,
             'brand': rec['brand'], 'lot': rec['lot'],
             'first_received': intake['first_received'] if intake else None,
             'total_qty': intake['total_qty'] if intake else None,
