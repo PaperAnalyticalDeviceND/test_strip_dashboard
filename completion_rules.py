@@ -77,7 +77,30 @@ STRIP_TYPES = {
         },
         'hi_mg': 2.0, 'follow_up_mgs': [0.7, 0.2],
     },
-    # BTS / MTS / NTS: no build_bts.py/build_mts.py/build_nts.py exists yet
+    'MTS': {
+        'label': 'Medetomidine (MTS)',
+        'dashboard': 'mts',
+        'dashboard_href': 'mts.html',
+        'targets': [
+            {'code': 'tp_500_di', 'label': 'Medetomidine 500 ng/mL, DI water', 'run_field': 'tp_500_di_run', 'min_run': 25},
+            {'code': 'tp_1000_di', 'label': 'Medetomidine 1000 ng/mL, DI water', 'run_field': 'tp_1000_di_run', 'min_run': 25},
+        ],
+        # 3 water blanks per submission (tn_run counts them, same field name as XTS).
+        'true_negative': {'run_field': 'tn_run', 'min_run': 3},
+        # A substance counts as covered once it has a 2.0 mg/mL result and, if it was positive or faint
+        # there, a 0.2 mg/mL follow-up (the generic rule below already says exactly that).
+        'interferences': [
+            'CAFFEINE', 'DIPHEN', 'DETOM', 'KETA', 'LEVAM', 'LIDO', 'METH', 'PROMETH', 'QUININE', 'ROMI', 'TIZA',
+        ],
+        # Verbatim copy of build_mts.py's own SUB_LABEL.
+        'interference_labels': {
+            'CAFFEINE': 'Caffeine', 'DIPHEN': 'Diphenhydramine', 'DETOM': 'Detomidine', 'KETA': 'Ketamine',
+            'LEVAM': 'Levamisole', 'LIDO': 'Lidocaine', 'METH': 'Methamphetamine', 'PROMETH': 'Promethazine',
+            'QUININE': 'Quinine', 'ROMI': 'Romifidine', 'TIZA': 'Tizanidine',
+        },
+        'hi_mg': 2.0, 'follow_up_mgs': [0.2],
+    },
+    # BTS / NTS: no build_bts.py/build_nts.py exists yet
     # (see wiki Target-Extension-Recipe.md) -- add an entry here once one
     # does. Until then, build_progress.py shows lots logged with one of
     # these strip types as "in lab, testing status not yet supported"

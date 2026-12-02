@@ -2,7 +2,7 @@
 """Build the lot checking progress tracker page.
 
 Usage:
-    python3 build_progress.py <intake.xlsx> <feedback.xlsx> <fts.html> <xts.html> <output.html>
+    python3 build_progress.py <intake.xlsx> <feedback.xlsx> <fts.html> <xts.html> <output.html> [<mts.html>]
 
 <intake.xlsx> is an export of the "lot intake" Google Form's response
 sheet. Each response is either a "New lot received" row (adds/updates a
@@ -39,7 +39,7 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (
     parse_xlsx_sheet, excel_serial_to_dt, fix_numeric_id, sanitize_text,
-    extract_dashboard_data, embed_json_in_script, DASHBOARD_VERSION, XTS_UNDER_CONSTRUCTION,
+    extract_dashboard_data, embed_json_in_script, DASHBOARD_VERSION, XTS_UNDER_CONSTRUCTION, MTS_DRAFT,
 )
 from completion_rules import STRIP_TYPES
 
@@ -474,7 +474,8 @@ def merge_lots(intake_by_lot, dashboards):
             'strip_type': strip_type,
             'strip_type_label': rules['label'] if rules else f'{strip_type} (not yet supported)',
             # No link to the xylazine dashboard while it is under construction (common.XTS_UNDER_CONSTRUCTION).
-            'dashboard_href': (None if (XTS_UNDER_CONSTRUCTION and strip_type == 'XTS') else rules['dashboard_href']) if rules else None,
+            # Likewise no link to the draft medetomidine dashboard (common.MTS_DRAFT).
+            'dashboard_href': (None if ((XTS_UNDER_CONSTRUCTION and strip_type == 'XTS') or (MTS_DRAFT and strip_type == 'MTS')) else rules['dashboard_href']) if rules else None,
             'brand': rec['brand'], 'lot': rec['lot'],
             'first_received': intake['first_received'] if intake else None,
             'total_qty': intake['total_qty'] if intake else None,
@@ -641,10 +642,11 @@ def build_bolo_entries(intake_bolo, feedback_rows, lots):
 
 
 def main():
-    if len(sys.argv) != 6:
+    if len(sys.argv) not in (6, 7):
         print(__doc__)
         sys.exit(1)
     intake_xlsx, feedback_xlsx, fts_path, xts_path, out_path = sys.argv[1:6]
+    mts_path = sys.argv[6] if len(sys.argv) == 7 else None
     template_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates', 'progress_template.html')
 
     header, rows = parse_xlsx_sheet(intake_xlsx)
@@ -659,7 +661,11 @@ def main():
 
     fts_data = extract_dashboard_data(fts_path)
     xts_data = extract_dashboard_data(xts_path)
-    lots = merge_lots(intake_by_lot, {'FTS': fts_data['lots'], 'XTS': xts_data['lots']})
+    dashboards = {'FTS': fts_data['lots'], 'XTS': xts_data['lots']}
+    if mts_path:
+        # Published-study-only lots (2025 article) have no 2026 testing to track here, so they are left out.
+        dashboards['MTS'] = [l for l in extract_dashboard_data(mts_path)['lots'] if not l.get('published') or l.get('n_submissions')]
+    lots = merge_lots(intake_by_lot, dashboards)
 
     bolo_out = build_bolo_entries(bolo_requests, feedback_rows, lots)
 

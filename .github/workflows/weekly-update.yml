@@ -109,6 +109,23 @@ jobs:
         run: |
           python3 build_xts.py responses_xts.xlsx photos_xts _build/xts.html _build/photos/v1
 
+      - name: Fetch medetomidine (MTS) response sheet + photos from Google Drive
+        run: |
+          python3 scripts/gha/fetch_drive.py \
+            --sheet-id '1koQILquq7Wv_JxY2u-FDOSajGvdroeBv1NNXitGvaCo' \
+            --photo-column 11 \
+            --photo-column 59 \
+            --photo-column 85 \
+            --photo-column 111 \
+            --out-xlsx responses_mts.xlsx \
+            --out-photos-dir photos_mts \
+            --skip-hosted-dir _build/photos/v1 \
+            --sa-json .secrets/gdrive_sa.json
+
+      - name: Build MTS dashboard (DRAFT; watermark is in templates/mts_template.html)
+        run: |
+          python3 build_mts.py responses_mts.xlsx photos_mts _build/mts.html _build/photos/v1
+
       - name: Fetch lot-intake response sheet from Google Drive
         run: |
           python3 scripts/gha/fetch_drive.py \
@@ -163,6 +180,7 @@ jobs:
           cd /tmp/gh-pages-worktree
           git add fts.html || true
           git add xts.html || true
+          git add mts.html || true
           git add progress.html || true
           git add index.html || true
           git add methodology.html || true

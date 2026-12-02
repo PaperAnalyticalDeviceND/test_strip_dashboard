@@ -28,7 +28,7 @@ NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 # version for both FTS and XTS -- they're the same "lot checking dashboard"
 # project, built from this same module, and versioned separately from the
 # unrelated sibling dashboard project's own counter.
-DASHBOARD_VERSION = '1.11'
+DASHBOARD_VERSION = '1.12'
 
 # While True, the public xylazine dashboard (xts.html) is replaced by an
 # "under construction" notice, the hub card and landing-page figures for it are
@@ -37,6 +37,12 @@ DASHBOARD_VERSION = '1.11'
 # published. Set to False only when the sheet corrections are done and the
 # rebuilt dashboard has been approved for publishing.
 XTS_UNDER_CONSTRUCTION = True
+
+# While True, the medetomidine dashboard (mts.html) is a DRAFT: its page carries a DRAFT watermark and
+# banner (in templates/mts_template.html), the hub card says "under construction" and does not link to it,
+# and the progress tracker does not link to it. To release it: remove the watermark and banner from the
+# template, make the hub card a live link, set this to False, then push and rebuild.
+MTS_DRAFT = True
 
 # Strips sold for carfentanil are not designed to detect fentanyl, so their
 # fentanyl results (e.g. 0/N at 200 ng/mL) are not a performance measure. The
