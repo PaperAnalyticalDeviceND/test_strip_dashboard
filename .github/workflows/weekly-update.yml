@@ -144,7 +144,7 @@ jobs:
 
       - name: Build lot checking progress tracker
         run: |
-          python3 build_progress.py responses_intake.xlsx responses_feedback.xlsx _build/fts.html _build/xts.html _build/progress.html
+          python3 build_progress.py responses_intake.xlsx responses_feedback.xlsx _build/fts.html _build/xts.html _build/progress.html _build/mts.html
 
       - name: Build hub (live stats pulled from the dashboards above)
         run: |
