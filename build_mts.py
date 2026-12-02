@@ -21,7 +21,7 @@ decisions behind it). Differences from XTS:
   mts_hrj_2025.json) are merged in as "published study" lots: their 2 mg/mL
   interference results plus, for the four lots sold as "Medetomidine", the
   racemic limits of detection (SI Table S1) turned into "all 3 replicates
-  detected / not all detected" at 1000 and 2500 ng/mL (PUBLISHED_CONDS). The article is
+  detected / not all detected" at 500 and 1000 ng/mL in DI water (PUBLISHED_CONDS). The article is
   the submitter. Racemic target only: nothing about pure D or L enantiomers
   (or the dexmedetomidine-strip LODs, which used pure dexmedetomidine) is used.
 * Per lot, a "still to test" list: substances with no 2.0 mg/mL result, and
@@ -61,11 +61,10 @@ LEVELS = ('HI', 'LO')
 TP_KEYS = ('500_di', '1000_di')
 TP_CONC = {'500_di': 500, '1000_di': 1000}
 N_STRIPS = 25
-# Published-study detection conditions shown for the lots that have racemic LODs: (key, label, concentration
-# ng/mL, water). A lot reads positive in all 3 replicates at a concentration at or above its LOD.
-PUBLISHED_CONDS = [('2500_di', '2500 ng/mL in DI water', 2500, 'di_water'),
-                   ('2500_tap', '2500 ng/mL in hard tap water', 2500, 'tap_water'),
-                   ('1000_di', '1000 ng/mL in DI water', 1000, 'di_water')]
+# Published-study detection conditions, matching the dashboard's own panels (DI water only): (key, label,
+# concentration ng/mL). A lot reads positive in all 3 replicates at a concentration at or above its LOD.
+# 500 ng/mL was only tested for some lots (see racemic_500_tested_in_figure_2 in the historical JSON).
+PUBLISHED_CONDS = [('500_di', '500 ng/mL in DI water', 500), ('1000_di', '1000 ng/mL in DI water', 1000)]
 PUBLISHED_REPLICATES = 3
 N_BLANKS = 3
 HISTORICAL_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'historical', 'mts_hrj_2025.json')
@@ -227,8 +226,9 @@ def load_published():
     d = json.load(open(HISTORICAL_JSON))
     by_lot = {l['lot']: l for l in d['lots']}
     lods = d.get('racemic_lod_si_table_s1', {})
+    tested_500 = set(d.get('racemic_500_tested_in_figure_2', {}).get('lots', []))
     out = {lot: dict(lot=lot, brand=l['brand'], expiration=l['expiration'], citation=l['submitter'], results={},
-                     lod=lods.get(lot))
+                     lod=lods.get(lot), tested_500=lot in tested_500)
            for lot, l in by_lot.items()}
     for row in d['interference_2mg_per_ml']:
         code = PUBLISHED_NAME_TO_CODE.get(row['substance'])
@@ -241,15 +241,20 @@ def load_published():
     return list(out.values())
 
 
-def published_detection(lod):
-    """List of {label, all_detected, n} for the published racemic detection conditions, or [] if the
-    lot has no racemic LOD. all_detected is derived from the LOD (lowest concentration with 3/3 positive)."""
+def published_detection(lod, tested_500):
+    """List of {key, label, n, status, lod} for the published racemic detection conditions, or [] if the lot
+    has no racemic LOD. status: 'all' (LOD at or below the concentration, so all 3 replicates positive),
+    'not_all' (LOD above it, so not all 3 positive) or 'not_reported' (500 ng/mL for a lot with no 500 ng/mL
+    point in Figure 2)."""
     if not lod:
         return []
     out = []
-    for key, label, conc, water in PUBLISHED_CONDS:
-        out.append({'key': key, 'label': label, 'n': PUBLISHED_REPLICATES, 'all_detected': lod[water] <= conc,
-                    'lod': lod[water]})
+    for key, label, conc in PUBLISHED_CONDS:
+        if conc == 500 and not tested_500:
+            status = 'not_reported'
+        else:
+            status = 'all' if lod['di_water'] <= conc else 'not_all'
+        out.append({'key': key, 'label': label, 'n': PUBLISHED_REPLICATES, 'status': status, 'lod': lod['di_water']})
     return out
 
 
@@ -342,12 +347,13 @@ def build_dashboard_data(records, published=()):
         if targets:
             L = targets[0]
             L['citation'] = p['citation']
-            L['pub_lod'] = p.get('lod')
+            L['pub_lod'], L['pub_tested_500'] = p.get('lod'), p.get('tested_500')
         else:
             L = {
                 'brand': p['brand'], 'lot': p['lot'], 'expirations': set(), 'submissions': [], 'testers': set(),
                 'photos': [], 'tp': {k: [0, 0, 0] for k in TP_KEYS}, 'tn_run': 0, 'tn_pos': 0,
                 'sub_stats': defaultdict(new_sub_stat), 'citation': p['citation'], 'pub_lod': p.get('lod'),
+                'pub_tested_500': p.get('tested_500'),
             }
             if p['expiration']:
                 y, m, d = (int(x) for x in p['expiration'].split('-'))
@@ -393,7 +399,7 @@ def build_dashboard_data(records, published=()):
             'first_submitted': min(dates).strftime('%Y-%m-%d') if dates else None,
             'last_submitted': max(dates).strftime('%Y-%m-%d') if dates else None,
             'still_untested': untested, 'still_followup': followup,
-            'published_detection': published_detection(L.get('pub_lod')),
+            'published_detection': published_detection(L.get('pub_lod'), L.get('pub_tested_500')),
         }
         for k in TP_KEYS:
             out[f'tp_{k}_run'] = L['tp'][k][0]
