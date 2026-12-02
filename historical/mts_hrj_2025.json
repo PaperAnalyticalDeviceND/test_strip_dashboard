@@ -382,5 +382,31 @@
   "lots": [
    "MTM25050002"
   ]
+ },
+ "detomidine_lower_concentrations_si_table_s2": {
+  "_note": "Transcribed 2026-12-01 from Supplemental Information Table S2 (R1): detomidine HCl at lower concentrations, one strip per lot per concentration, result and test line intensity. Med-502 = DOAB24080502, Med-900 = DOAB24100900, Dex-902 = DOAB24100902 (the lots named in the article text as 'the three BTNX lots tested'). Only these three lots, and only detomidine, were tested below 2 mg/mL in the study; every other interferent was tested at 2 mg/mL only. The dashboard uses the 0.2 mg/mL row (its follow-up level).",
+  "lots": {
+   "DOAB24080502": {
+    "2.0": "Pos-0",
+    "0.7": "Pos-0",
+    "0.2": "Pos-0",
+    "0.07": "Pos-0",
+    "0.02": "Neg-4"
+   },
+   "DOAB24100900": {
+    "2.0": "Pos-0",
+    "0.7": "Pos-0",
+    "0.2": "Pos-0",
+    "0.07": "Pos-0",
+    "0.02": "Neg-3"
+   },
+   "DOAB24100902": {
+    "2.0": "Pos-0",
+    "0.7": "Pos-0",
+    "0.2": "Pos-0",
+    "0.07": "Pos-0",
+    "0.02": "Neg-2"
+   }
+  }
  }
 }

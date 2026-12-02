@@ -19,7 +19,8 @@ decisions behind it). Differences from XTS:
   detected, a faint line (1-3) is inconclusive, 4+ is missed/negative.
 * Lots from the 2025 Harm Reduction Journal article (historical/
   mts_hrj_2025.json) are merged in as "published study" lots: their 2 mg/mL
-  interference results plus, for the four lots sold as "Medetomidine", the
+  interference results (and detomidine at 0.2 mg/mL for three lots; nothing
+  else was tested lower in the study) plus, for the four lots sold as "Medetomidine", the
   racemic limits of detection (SI Table S1) turned into "all 3 replicates
   detected / not all detected" at 500 and 1000 ng/mL in DI water (PUBLISHED_CONDS). The article is
   the submitter. Racemic target only: nothing about pure D or L enantiomers
@@ -210,7 +211,7 @@ def parse_records(header, rows):
 def parse_published_result(s):
     """'Neg-4' -> intensity 4 (negative); 'Pos' -> positive. Same scoring as the form."""
     s = (s or '').strip()
-    if s.lower().startswith('pos'):
+    if s.lower().startswith('pos'):  # 'Pos' or 'Pos-0'
         return {'kind': 'positive', 'min_intensity': 0, 'reads_positive': True}
     m = re.match(r'neg-(\d+)', s, re.I)
     if m:
@@ -227,8 +228,10 @@ def load_published():
     by_lot = {l['lot']: l for l in d['lots']}
     lods = d.get('racemic_lod_si_table_s1', {})
     tested_500 = set(d.get('racemic_500_tested_in_figure_2', {}).get('lots', []))
+    detom_low = d.get('detomidine_lower_concentrations_si_table_s2', {}).get('lots', {})
     out = {lot: dict(lot=lot, brand=l['brand'], expiration=l['expiration'], citation=l['submitter'], results={},
-                     lod=lods.get(lot), tested_500=lot in tested_500)
+                     lod=lods.get(lot), tested_500=lot in tested_500,
+                     results_lo={'DETOM': parse_published_result(detom_low[lot]['0.2'])} if lot in detom_low else {})
            for lot, l in by_lot.items()}
     for row in d['interference_2mg_per_ml']:
         code = PUBLISHED_NAME_TO_CODE.get(row['substance'])
@@ -362,6 +365,9 @@ def build_dashboard_data(records, published=()):
             published_lots.append(L)
         for sub, res in p['results'].items():
             add_interference(L['sub_stats'][sub], 'HI', res)
+        # Detomidine was also tested at lower concentrations on three lots (SI Table S2); 0.2 mg/mL matches our follow-up level.
+        for sub, res in p.get('results_lo', {}).items():
+            add_interference(L['sub_stats'][sub], 'LO', res)
 
     def lot_record(L, is_published_only):
         dates = L['submissions']

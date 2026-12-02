@@ -750,7 +750,7 @@ function lotCardHTML(l, sortMode){
   const chips = l.interferents.length
     ? l.interferents.map(i => `<span class="chip">${i.label} @ ${i.min_mg_ml} mg/mL${i.min_intensity!==null?' (int. '+i.min_intensity+')':''}</span>`).join('')
     : totalInterferenceRuns > 0
-      ? `<span class="chip clean">No interferent detected</span>`
+      ? `<span class="chip clean">No interferent detected ${testedLevelsText(l)}</span>`
       : `<span class="chip untested">Not tested yet</span>`;
   const galleryKey = l.brand + '||' + l.lot;
   const keyAttr = esc(galleryKey);
@@ -892,24 +892,38 @@ function faintNoteClause(n){
 function otherNotableNotes(l){
   return notableNotesForLot(l).filter(t => !FAINT_NOTE_RE.test(t));
 }
+// Which concentrations this lot's interference results cover, e.g. "at 2.0 mg/mL" or "at 2.0 and 0.2 mg/mL".
+// A substance that was never run is "not tested", which is different from "tested, no false positive".
+function testedLevelsText(l){
+  let hi = 0, lo = 0;
+  Object.values(l.matrix).forEach(m => { hi += m.by_level.HI.run; lo += m.by_level.LO.run; });
+  return hi && lo ? 'at 2.0 mg/mL, and at 0.2 mg/mL where rerun' : hi ? 'at 2.0 mg/mL' : lo ? 'at 0.2 mg/mL' : '';
+}
 function interferenceSentence(l, faintNotes){
   const total = Object.values(l.matrix).reduce((a,m)=>a+m.run,0);
   if (!total) return 'Interferents: not tested yet.' + faintNoteClause(faintNotes);
-  const hits = l.interferents;
-  if (!hits.length) return `No interferent caused a false positive across ${total} replicates.` + faintNoteClause(faintNotes);
-  const low = hits.filter(i => i.min_mg_ml < 2), high = hits.filter(i => i.min_mg_ml >= 2);
+  const publishedOnly = l.published && !l.n_submissions;
+  const hits = SUBSTANCES.filter(s => l.matrix[s.code].hits > 0);
+  const notTested = SUBSTANCES.filter(s => l.matrix[s.code].run === 0).map(s => esc(s.label));
   let s;
-  if (low.length) {
-    const byMg = {};
-    low.forEach(i => (byMg[i.min_mg_ml] = byMg[i.min_mg_ml] || []).push(esc(i.label)));
-    const parts = Object.keys(byMg).map(Number).sort((a,b)=>a-b).map(mg => `${joinList(byMg[mg])} (at ${mg} mg/mL)`);
-    s = `Below 2 mg/mL, false positives came from ${joinList(parts)}.`;
-    if (high.length) s += ` ${high.length <= 4 ? joinList(high.map(i => esc(i.label))) : high.length + ' more substances'} caused false positives only at 2 mg/mL.`;
+  if (!hits.length) {
+    s = `No interferent gave a false positive in ${total} ${plural(total, 'test')} (${testedLevelsText(l)}).`;
   } else {
-    s = `No interferent caused a false positive below 2 mg/mL; ${high.length <= 4 ? joinList(high.map(i => esc(i.label))) : high.length + ' substances'} did at 2 mg/mL.`;
+    // For each substance that gave a false positive: say whether a lower concentration was tested.
+    const parts = hits.map(sub => {
+      const bl = l.matrix[sub.code].by_level, lab = esc(sub.label);
+      if (bl.LO.hits > 0) return `${lab} (at 0.2 mg/mL)`;
+      if (bl.LO.run > 0) return `${lab} (at 2.0 mg/mL but not at 0.2 mg/mL)`;
+      return `${lab} (at 2.0 mg/mL; not tested at lower concentrations)`;
+    });
+    s = `False positives came from ${joinList(parts)}.`;
+    const clean = SUBSTANCES.filter(sub => l.matrix[sub.code].run > 0 && l.matrix[sub.code].hits === 0).length;
+    if (clean) s += ` The other ${clean} tested ${plural(clean, 'substance')} gave no false positive at 2.0 mg/mL.`;
   }
-  const faintSubs = hits.filter(i => i.faint_hits > 0);
-  if (faintSubs.length) s += ` For ${faintSubs.length === hits.length ? 'all of these' : joinList(faintSubs.map(i => esc(i.label)))}, some reads were only a ${faintWord(1)}.`;
+  if (publishedOnly) s += ' In the published study each substance was run once at 2 mg/mL (detomidine was also run at lower concentrations on three lots), so interference below 2 mg/mL was not tested for the others.';
+  if (publishedOnly && notTested.length) s += ` Not tested in the published study: ${joinList(notTested)}.`;
+  const faintSubs = hits.filter(sub => l.matrix[sub.code].faint_hits > 0);
+  if (faintSubs.length) s += ` For ${faintSubs.length === hits.length ? 'all of these' : joinList(faintSubs.map(sub => esc(sub.label)))}, some reads were only a ${faintWord(1)}.`;
   return s + faintNoteClause(faintNotes);
 }
 function expirationSentence(l){
@@ -988,7 +1002,7 @@ function openDrawer(key){
   const interferentsHTML = l.interferents.length
     ? `<div class="interferent-list">${l.interferents.map(i=>`<div class="irow"><span>${i.label}</span><span>false-positive-risk at ≥ ${i.min_mg_ml} mg/mL &middot; intensity as low as ${i.min_intensity ?? '—'} &middot; ${i.hits}/${i.run} replicates</span></div>`).join('')}</div>`
     : drawerTotalInterferenceRuns > 0
-      ? `<div class="chip clean">No cross-reactive interferent detected across ${drawerTotalInterferenceRuns} interference replicates</div>`
+      ? `<div class="chip clean">No cross-reactive interferent detected across ${drawerTotalInterferenceRuns} interference replicates (${testedLevelsText(l)})</div>`
       : `<div class="chip untested">Not tested yet &mdash; no interference replicates recorded for this lot</div>`;
   const keyAttr = esc(key);
   const subRows = subs.map(s => `
@@ -1196,7 +1210,7 @@ function renderMatrix(){
       if (!m.run) return `<td class="cell"><div class="swatch" style="background:var(--heat-0); color:var(--ink-3)">n/a</div></td>`;
       const step = heatStep(m.min_mg);
       const label = m.hits ? `${m.hits}/${m.run}` : `0/${m.run}`;
-      const title = m.hits ? `${s.label}: flagged in ${m.hits} of ${m.run} replicates, lowest at ${m.min_mg} mg/mL (intensity as low as ${m.min_intensity ?? '—'})` : `${s.label}: no flagged reading in ${m.run} replicates`;
+      const title = m.hits ? `${s.label}: flagged in ${m.hits} of ${m.run} replicates, lowest at ${m.min_mg} mg/mL (intensity as low as ${m.min_intensity ?? '—'})` : `${s.label}: no flagged reading in ${m.run} ${m.run === 1 ? 'replicate' : 'replicates'} (tested ${m.by_level.LO.run ? 'at 2.0 and 0.2 mg/mL' : 'at 2.0 mg/mL only'})`;
       return `<td class="cell" title="${title}"><div class="swatch" style="background:var(--heat-${step}); color:${step>=3?'#fff':'var(--ink)'}">${label}</div></td>`;
     }).join('');
     const rowKey = esc(l.brand + '||' + l.lot);
