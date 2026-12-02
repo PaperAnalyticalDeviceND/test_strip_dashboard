@@ -39,9 +39,9 @@ DASHBOARD_VERSION = '1.12'
 XTS_UNDER_CONSTRUCTION = True
 
 # While True, the medetomidine dashboard (mts.html) is a DRAFT: its page carries a DRAFT watermark and
-# banner (in templates/mts_template.html), the hub card says "under construction" and does not link to it,
+# banner (in templates/mts_template.html), the hub card links to it but is labeled "under construction",
 # and the progress tracker does not link to it. To release it: remove the watermark and banner from the
-# template, make the hub card a live link, set this to False, then push and rebuild.
+# template, relabel the hub card as live (with stats), set this to False, then push and rebuild.
 MTS_DRAFT = True
 
 # Strips sold for carfentanil are not designed to detect fentanyl, so their
