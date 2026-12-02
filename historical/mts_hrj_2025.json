@@ -5,7 +5,7 @@
   "transcribed_on": "2026-11-13",
   "protocol": "Strips dipped 15 s in the test solution, read after 5 min against a 1-10 visual intensity scorecard (lateralDX #12082021); all solutions in 18 MOhm water (comparable to DI); interference: about 20 mg of each substance in 10 mL water (2 mg/mL), one strip per lot per substance. Per the manufacturers' directions any visible test line, however faint, counts as a negative result.",
   "scoring": "'Neg-N' = negative with a test line of intensity N on the scorecard; Neg-1 to Neg-3 is a faint line that might be misread as a false positive; 'Pos' = positive (no test line, intensity 0).",
-  "not_included": "Limit-of-detection curves (Figures 2 and 3), tap water and temperature results, and the dex:levo mixture grid values beyond the per-lot class below are plotted but not tabulated in the article; the supplementary information (SI Tables S2 and 4) was not part of this file.",
+  "not_included": "Limit-of-detection curves (Figures 2 and 3; the racemic LODs are now in racemic_lod_si_table_s1), temperature results, and the dex:levo mixture grid values beyond the per-lot class below are plotted but not tabulated in the article; the supplementary information (SI Tables S2 and 4) was not part of this file.",
   "caveats": [
    "Methods text lists WiseBatch lot 'MTM24100902'; Table 1, Table 2 and the figures all say MTM24120002. MTM24120002 is used here.",
    "Detomidine (a different molecule from medetomidine) read positive on all seven lots at 2 mg/mL, and on the three BTNX lots tested (DOAB24080502, DOAB24100900, DOAB24100902) all strips were still positive at 0.07 mg/mL, with interference ceasing at 0.02 mg/mL (SI Table S2). The authors suggest this cross-reactivity 'may be a feature, not a bug'. It is an observed result, not a design property, and is treated here as an ordinary interferent.",
@@ -360,6 +360,25 @@
     "5:5",
     "3:5"
    ]
+  }
+ },
+ "racemic_lod_si_table_s1": {
+  "_note": "Limit of detection (LOD) for racemic medetomidine HCl in ng/mL, transcribed 2026-12-01 from Supplemental Information Table S1 (R1) and checked against the shaded inconclusive ranges in Figure 2 of the published article. LOD = lowest concentration at which all 3 replicate strips read positive (triplicate at each concentration, 25 C). Only the four lots sold as 'Medetomidine' are listed: the three 'Dexmedetomidine' lots were tested with pure dexmedetomidine (Figure 3, Table S1), which is not used on the dashboard. Temperature (38 C and 5 C) results are also not used.",
+  "DOAB24080502": {
+   "di_water": 1200,
+   "tap_water": 1500
+  },
+  "DOAB24100900": {
+   "di_water": 2000,
+   "tap_water": 2500
+  },
+  "MTM25050002": {
+   "di_water": 700,
+   "tap_water": 700
+  },
+  "MTM24120002": {
+   "di_water": 1000,
+   "tap_water": 1200
   }
  }
 }

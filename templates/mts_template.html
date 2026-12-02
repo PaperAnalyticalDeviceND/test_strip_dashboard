@@ -424,7 +424,7 @@
   </section>
 
   <footer>
-    <strong>Method.</strong> All figures on this page are based on reports to the password-protected lot checking data collector form. If your lab wants to participate, contact <a href="mailto:mlieberm@nd.edu">Prof.&nbsp;Lieberman</a>. A lot is identified by Brand&nbsp;+&nbsp;Lot&nbsp;number, with the brand written as the tester entered it; expiration dates are recorded but not used for matching, since testers occasionally mistype them. Two true-positive panels are tracked separately, 25 strips each at 500&nbsp;ng/mL and 1000&nbsp;ng/mL racemic medetomidine HCl in DI water. True negative results are from three DI water blanks per submission. Each interferent is tested at 2.0&nbsp;mg/mL; a substance that gives a positive or faint line is rerun at 0.2&nbsp;mg/mL, and the lot summary lists any tests still to do. <strong>Result reading.</strong> Testers score each test line&rsquo;s visibility on a 0&ndash;10 intensity scale (0&nbsp;=&nbsp;no test line, which is a positive result; 10&nbsp;=&nbsp;dark and obvious). Each detection read is sorted into three groups: <em>detected</em> (no test line, intensity 0), <em>inconclusive</em> (a test line of intensity 1&ndash;3, so faint that a reader in imperfect lighting is likely to miss it, and not safe to call either way) and <em>missed</em> (a clear test line, intensity 4&ndash;10). The bars show all three, and the headline percentage is the detected share only. For the interference matrix, a faint line (1&ndash;3) is still counted as a hit, the conservative choice there. Cells with a range use the lowest value in that cell, the most conservative reading. <strong>Published study.</strong> Lots marked &ldquo;Published study&rdquo; come from Amate and Lieberman, <em>Harm Reduction Journal</em> (2025), doi:10.1186/s12954-025-01387-6. Only that study&rsquo;s 2&nbsp;mg/mL interference results for the substances on this page are shown, one strip per substance, scored the same way; its detection tests used a different protocol and are not included here. All results on this page are for racemic medetomidine. Thumbnails use the first product/packaging or strip photo uploaded per lot (all photos are merged into one gallery); a hash of each photo&rsquo;s contents is used to skip duplicate uploads of the same image. Refresh is manual for now. Chemical structure thumbnails on the interference matrix page are skeletal formulas from Wikimedia Commons (public domain; click a structure to open its source Wikipedia article).
+    <strong>Method.</strong> All figures on this page are based on reports to the password-protected lot checking data collector form. If your lab wants to participate, contact <a href="mailto:mlieberm@nd.edu">Prof.&nbsp;Lieberman</a>. A lot is identified by Brand&nbsp;+&nbsp;Lot&nbsp;number, with the brand written as the tester entered it; expiration dates are recorded but not used for matching, since testers occasionally mistype them. Two true-positive panels are tracked separately, 25 strips each at 500&nbsp;ng/mL and 1000&nbsp;ng/mL racemic medetomidine HCl in DI water. True negative results are from three DI water blanks per submission. Each interferent is tested at 2.0&nbsp;mg/mL; a substance that gives a positive or faint line is rerun at 0.2&nbsp;mg/mL, and the lot summary lists any tests still to do. <strong>Result reading.</strong> Testers score each test line&rsquo;s visibility on a 0&ndash;10 intensity scale (0&nbsp;=&nbsp;no test line, which is a positive result; 10&nbsp;=&nbsp;dark and obvious). Each detection read is sorted into three groups: <em>detected</em> (no test line, intensity 0), <em>inconclusive</em> (a test line of intensity 1&ndash;3, so faint that a reader in imperfect lighting is likely to miss it, and not safe to call either way) and <em>missed</em> (a clear test line, intensity 4&ndash;10). The bars show all three, and the headline percentage is the detected share only. For the interference matrix, a faint line (1&ndash;3) is still counted as a hit, the conservative choice there. Cells with a range use the lowest value in that cell, the most conservative reading. <strong>Published study.</strong> Lots marked &ldquo;Published study&rdquo; come from Amate and Lieberman, <em>Harm Reduction Journal</em> (2025), doi:10.1186/s12954-025-01387-6. From that study the page uses the 2&nbsp;mg/mL interference results for the substances on this page (one strip per substance, scored the same way) and, for the four lots sold as &ldquo;Medetomidine&rdquo;, the limit of detection for racemic medetomidine in DI and tap water (supplementary Table&nbsp;S1; lowest concentration at which all 3 replicate strips read positive). A lot is shown as &ldquo;all 3 detected&rdquo; at 1000 or 2500&nbsp;ng/mL when its limit is at or below that concentration. Results with pure dexmedetomidine or levomedetomidine, and the temperature tests, are not used. All results on this page are for racemic medetomidine. Thumbnails use the first product/packaging or strip photo uploaded per lot (all photos are merged into one gallery); a hash of each photo&rsquo;s contents is used to skip duplicate uploads of the same image. Refresh is manual for now. Chemical structure thumbnails on the interference matrix page are skeletal formulas from Wikimedia Commons (public domain; click a structure to open its source Wikipedia article).
     <br><span id="versionNote"></span>
     <br><a class="datause-btn" href="data-use.html">Data use &amp; protection</a>
 <p class="disclaimer" role="note">These results are solely the responsibility of the Lieberman Lab and technical contributors to the lot checking project.  They do not represent the official views of the University of Notre Dame.</p>
@@ -775,7 +775,9 @@ function lotCardHTML(l, sortMode){
         <div class="thumb-wrap">${thumb}${photoBadge}</div>
       </div>
       ${l.published
-        ? `<div class="chip-row"><span class="chip untested">Published study: interference results only</span></div>`
+        ? (l.published_detection.length
+            ? `<div class="chip-row">${l.published_detection.map(c => `<span class="chip ${c.all_detected ? 'clean' : ''}" title="Published study, ${c.n} replicate strips; limit of detection ${c.lod} ng/mL">${esc(c.label)}: ${c.all_detected ? 'all ' + c.n + ' detected' : 'not all ' + c.n + ' detected'}</span>`).join('')}</div>`
+            : `<div class="chip-row"><span class="chip untested">Published study: interference results only</span></div>`)
         : `<div class="metric-row2">
         ${metricBlock('500 DI', l, '500_di')}
         ${metricBlock('1000 DI', l, '1000_di')}
@@ -919,6 +921,13 @@ function expirationSentence(l){
   if (d >= new Date()) return `Expires ${latestStr}${differs}.`;
   return `Expired ${latestStr}${differs}, so it's probably no longer available for purchase.`;
 }
+function pubDetectionSentence(l){
+  const pd = l.published_detection || [];
+  if (!pd.length) return '';
+  const parts = pd.map(c => `${c.label}, ${c.all_detected ? 'all ' + c.n + ' strips detected' : 'not all ' + c.n + ' strips detected'}`);
+  const di = pd.find(c => c.key === '2500_di'), tap = pd.find(c => c.key === '2500_tap');
+  return `Published study (racemic medetomidine HCl, ${pd[0].n} replicate strips per concentration): ${parts.join('; ')}. Its limit of detection was ${di.lod} ng/mL in DI water and ${tap.lod} ng/mL in hard tap water.`;
+}
 function lotSummary(l){
   const faintNotes = faintNoteCounts(l);
   const paras = [];
@@ -926,14 +935,15 @@ function lotSummary(l){
   const flaw = waterFalsePositiveSentence(l);
   if (flaw) paras.push(`<p class="sum-flag">${flaw}</p>`);
   const fromTesters = claudeNotesForLot(l);
-  const detection = l.published ? 'This lot was tested only for interference in the published study; no detection tests are recorded here.' : detectionSentence(l, faintNotes.detect, fromTesters.length > 0);
+  const detection = l.published ? (pubDetectionSentence(l) || 'This lot was tested only for interference in the published study; no detection tests at these concentrations are recorded here.') : detectionSentence(l, faintNotes.detect, fromTesters.length > 0);
   if (detection) paras.push(`<p>${detection}</p>`);
+  if (!l.published && l.published_detection && l.published_detection.length) paras.push(`<p>${pubDetectionSentence(l)}</p>`);
   // Sentences testers wrote for the summary itself (addressed to "Claude" in the notes field) are shown as written.
   if (fromTesters.length) paras.push(`<p>${fromTesters.map(esc).join(' ')}</p>`);
   paras.push(`<p>${interferenceSentence(l, faintNotes.interf)}</p>`);
   if (l.still_untested.length) paras.push(`<p class="sum-flag">Still to test at 2.0 mg/mL: ${joinList(l.still_untested.map(esc))}.</p>`);
   if (l.still_followup.length) paras.push(`<p class="sum-flag">Follow-up at 0.2 mg/mL still to do for ${joinList(l.still_followup.map(esc))} (positive or faint at 2.0 mg/mL).</p>`);
-  if (l.citation) paras.push(`<p>Published study: ${esc(l.citation)}. Only the 2 mg/mL interference results for this lot are included.</p>`);
+  if (l.citation) paras.push(`<p>Published study: ${esc(l.citation)}. Only its 2 mg/mL interference results${(l.published_detection || []).length ? ' and racemic detection limits' : ''} are used here.</p>`);
   const other = otherNotableNotes(l);
   // Long notes are cut short here; the full text is in the submission log.
   const clip = t => { t = t.replace(/\s+/g, ' ').trim(); return t.length > 220 ? t.slice(0, 220).trim() + '…' : t; };

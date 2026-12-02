@@ -19,8 +19,11 @@ decisions behind it). Differences from XTS:
   detected, a faint line (1-3) is inconclusive, 4+ is missed/negative.
 * Lots from the 2025 Harm Reduction Journal article (historical/
   mts_hrj_2025.json) are merged in as "published study" lots: their 2 mg/mL
-  interference results only, with the article as submitter. Racemic target
-  only: nothing about pure D or L enantiomers is used.
+  interference results plus, for the four lots sold as "Medetomidine", the
+  racemic limits of detection (SI Table S1) turned into "all 3 replicates
+  detected / not all detected" at 1000 and 2500 ng/mL (PUBLISHED_CONDS). The article is
+  the submitter. Racemic target only: nothing about pure D or L enantiomers
+  (or the dexmedetomidine-strip LODs, which used pure dexmedetomidine) is used.
 * Per lot, a "still to test" list: substances with no 2.0 mg/mL result, and
   substances that were positive or faint at 2.0 mg/mL with no 0.2 mg/mL result.
 
@@ -58,6 +61,12 @@ LEVELS = ('HI', 'LO')
 TP_KEYS = ('500_di', '1000_di')
 TP_CONC = {'500_di': 500, '1000_di': 1000}
 N_STRIPS = 25
+# Published-study detection conditions shown for the lots that have racemic LODs: (key, label, concentration
+# ng/mL, water). A lot reads positive in all 3 replicates at a concentration at or above its LOD.
+PUBLISHED_CONDS = [('2500_di', '2500 ng/mL in DI water', 2500, 'di_water'),
+                   ('2500_tap', '2500 ng/mL in hard tap water', 2500, 'tap_water'),
+                   ('1000_di', '1000 ng/mL in DI water', 1000, 'di_water')]
+PUBLISHED_REPLICATES = 3
 N_BLANKS = 3
 HISTORICAL_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'historical', 'mts_hrj_2025.json')
 
@@ -217,7 +226,9 @@ def load_published():
         return []
     d = json.load(open(HISTORICAL_JSON))
     by_lot = {l['lot']: l for l in d['lots']}
-    out = {lot: dict(lot=lot, brand=l['brand'], expiration=l['expiration'], citation=l['submitter'], results={})
+    lods = d.get('racemic_lod_si_table_s1', {})
+    out = {lot: dict(lot=lot, brand=l['brand'], expiration=l['expiration'], citation=l['submitter'], results={},
+                     lod=lods.get(lot))
            for lot, l in by_lot.items()}
     for row in d['interference_2mg_per_ml']:
         code = PUBLISHED_NAME_TO_CODE.get(row['substance'])
@@ -228,6 +239,18 @@ def load_published():
             if res and lot in out:
                 out[lot]['results'][code] = res
     return list(out.values())
+
+
+def published_detection(lod):
+    """List of {label, all_detected, n} for the published racemic detection conditions, or [] if the
+    lot has no racemic LOD. all_detected is derived from the LOD (lowest concentration with 3/3 positive)."""
+    if not lod:
+        return []
+    out = []
+    for key, label, conc, water in PUBLISHED_CONDS:
+        out.append({'key': key, 'label': label, 'n': PUBLISHED_REPLICATES, 'all_detected': lod[water] <= conc,
+                    'lod': lod[water]})
+    return out
 
 
 def fmt_mdy(d):
@@ -319,11 +342,12 @@ def build_dashboard_data(records, published=()):
         if targets:
             L = targets[0]
             L['citation'] = p['citation']
+            L['pub_lod'] = p.get('lod')
         else:
             L = {
                 'brand': p['brand'], 'lot': p['lot'], 'expirations': set(), 'submissions': [], 'testers': set(),
                 'photos': [], 'tp': {k: [0, 0, 0] for k in TP_KEYS}, 'tn_run': 0, 'tn_pos': 0,
-                'sub_stats': defaultdict(new_sub_stat), 'citation': p['citation'],
+                'sub_stats': defaultdict(new_sub_stat), 'citation': p['citation'], 'pub_lod': p.get('lod'),
             }
             if p['expiration']:
                 y, m, d = (int(x) for x in p['expiration'].split('-'))
@@ -369,6 +393,7 @@ def build_dashboard_data(records, published=()):
             'first_submitted': min(dates).strftime('%Y-%m-%d') if dates else None,
             'last_submitted': max(dates).strftime('%Y-%m-%d') if dates else None,
             'still_untested': untested, 'still_followup': followup,
+            'published_detection': published_detection(L.get('pub_lod')),
         }
         for k in TP_KEYS:
             out[f'tp_{k}_run'] = L['tp'][k][0]
