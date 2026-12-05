@@ -1,45 +1,45 @@
 {
-  "pulled_at": "2026-11-28T01:36:50Z",
+  "pulled_at": "2026-12-05T01:36:18Z",
   "period_start": "2026-08-01T00:00:00Z",
-  "period_end": "2026-11-28T01:36:44Z",
-  "total_pageviews": 693,
-  "total_events": 110,
+  "period_end": "2026-12-05T01:36:13Z",
+  "total_pageviews": 732,
+  "total_events": 115,
   "pages": [
     {
       "path": "/test_strip_dashboard",
       "title": "Lieberman Lab \u2014 Test Strip Lot Checking Program",
       "is_event": false,
-      "count": 242
+      "count": 253
     },
     {
       "path": "/test_strip_dashboard/fts.html",
       "title": "FTS Lot Characteristics \u2014 Lieberman Lab",
       "is_event": false,
-      "count": 205
+      "count": 215
     },
     {
       "path": "/test_strip_dashboard/xts.html",
       "title": "XTS Lot Characteristics \u2014 Lieberman Lab",
       "is_event": false,
-      "count": 128
+      "count": 131
     },
     {
       "path": "fts-view-matrix",
       "title": "FTS view: matrix",
       "is_event": true,
-      "count": 40
-    },
-    {
-      "path": "xts-view-matrix",
-      "title": "XTS view: matrix",
-      "is_event": true,
-      "count": 20
+      "count": 41
     },
     {
       "path": "fts-view-log",
       "title": "FTS view: log",
       "is_event": true,
-      "count": 20
+      "count": 22
+    },
+    {
+      "path": "xts-view-matrix",
+      "title": "XTS view: matrix",
+      "is_event": true,
+      "count": 21
     },
     {
       "path": "fts-view-lots",
@@ -51,19 +51,25 @@
       "path": "xts-view-log",
       "title": "XTS view: log",
       "is_event": true,
-      "count": 10
+      "count": 11
+    },
+    {
+      "path": "/test_strip_dashboard/mts.html",
+      "title": "MTS Lot Characteristics (DRAFT) \u2014 Lieberman Lab",
+      "is_event": false,
+      "count": 9
+    },
+    {
+      "path": "/test_strip_dashboard/methodology.html",
+      "title": "Methodology & Limitations \u2014 Lieberman Lab Test Strip Lot Checking",
+      "is_event": false,
+      "count": 8
     },
     {
       "path": "xts-view-lots",
       "title": "XTS view: lots",
       "is_event": true,
       "count": 8
-    },
-    {
-      "path": "/test_strip_dashboard/methodology.html",
-      "title": "Methodology & Limitations \u2014 Lieberman Lab Test Strip Lot Checking",
-      "is_event": false,
-      "count": 7
     },
     {
       "path": "/test_strip_dashboard/xts.html?nc=live1",
