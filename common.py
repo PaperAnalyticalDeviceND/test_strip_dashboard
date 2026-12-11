@@ -38,6 +38,13 @@ DASHBOARD_VERSION = '1.12'
 # rebuilt dashboard has been approved for publishing.
 XTS_UNDER_CONSTRUCTION = True
 
+# While True (and XTS_UNDER_CONSTRUCTION is also True), the full xylazine dashboard IS published at xts.html as a
+# DRAFT (watermark and banner in templates/xts_template.html, noindex), and the hub card links to it but is
+# labeled "under construction". The hub still shows no xylazine figures and the progress tracker still does
+# not link to it. To release: remove the watermark, banner and noindex from the template, relabel the hub card
+# as live, then set XTS_UNDER_CONSTRUCTION = False (and delete this flag) and push and rebuild.
+XTS_DRAFT_PAGE = True
+
 # While True, the medetomidine dashboard (mts.html) is a DRAFT: its page carries a DRAFT watermark and
 # banner (in templates/mts_template.html), the hub card links to it but is labeled "under construction",
 # and the progress tracker does not link to it. To release it: remove the watermark and banner from the

@@ -26,7 +26,7 @@ import sys
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import extract_dashboard_data, DASHBOARD_VERSION, XTS_UNDER_CONSTRUCTION
+from common import extract_dashboard_data, DASHBOARD_VERSION, XTS_UNDER_CONSTRUCTION, XTS_DRAFT_PAGE
 
 
 def extract_overall(dashboard_html_path):
@@ -146,7 +146,7 @@ def main():
     html = resolve_xts_blocks(html, live=not XTS_UNDER_CONSTRUCTION)
     for placeholder, value in replacements.items():
         html = html.replace(placeholder, value)
-    if XTS_UNDER_CONSTRUCTION and re.search(r'__XTS_|__STORY_XTS_|xts\.html', html):
+    if XTS_UNDER_CONSTRUCTION and re.search(r'__XTS_|__STORY_XTS_' + ('' if XTS_DRAFT_PAGE else r'|xts\.html'), html):
         raise RuntimeError('hub still mentions the xylazine dashboard while XTS_UNDER_CONSTRUCTION is set; wrap it in <!--XTS_LIVE-->...<!--XTS_END-->')
 
     with open(out_path, 'w', encoding='utf-8') as f:

@@ -15,7 +15,7 @@ import sys
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import DASHBOARD_VERSION, XTS_UNDER_CONSTRUCTION
+from common import DASHBOARD_VERSION, XTS_UNDER_CONSTRUCTION, XTS_DRAFT_PAGE
 
 
 def main():
@@ -25,6 +25,9 @@ def main():
     path = sys.argv[1]
     if not XTS_UNDER_CONSTRUCTION:
         print('XTS_UNDER_CONSTRUCTION is False: leaving the full xylazine dashboard in place')
+        return
+    if XTS_DRAFT_PAGE:
+        print('XTS_DRAFT_PAGE is True: publishing the full xylazine dashboard as a draft (no placeholder)')
         return
     template = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates', 'xts_under_construction.html')
     html = open(template, encoding='utf-8').read()
