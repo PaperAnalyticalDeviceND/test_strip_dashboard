@@ -97,9 +97,13 @@ jobs:
       - name: Fetch XTS response sheet + photos from Google Drive
         run: |
           python3 scripts/gha/fetch_drive.py \
-            --sheet-id '1qYtKDqcohHx9rJ3bx4wJ6injxoIY592twVzGwKtEzg4' \
-            --photo-column 10 \
-            --photo-column 71 \
+            --sheet-id '1tNFIoefrNyWtAOhKNQEQJYEibgKOS5oxHGzYBnxPKZw' \
+            --photo-column 11 \
+            --photo-column 59 \
+            --photo-column 85 \
+            --photo-column 111 \
+            --photo-column 145 \
+            --photo-column 146 \
             --out-xlsx responses_xts.xlsx \
             --out-photos-dir photos_xts \
             --skip-hosted-dir _build/photos/v1 \

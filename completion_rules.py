@@ -63,17 +63,17 @@ STRIP_TYPES = {
         # opposite sense of FTS's wat_true_neg, which counts passes. Fine
         # to ignore for coverage-only completion, but a real trap if this
         # file ever grows a rate display without accounting for it.
-        'true_negative': {'run_field': 'tn_run', 'min_run': 5},
+        'true_negative': {'run_field': 'tn_run', 'min_run': 3},
+        # 2026 form: 10 interferents (MDMA dropped, it never interfered), in the form's order.
         'interferences': [
-            'DIPHEN', 'KETA', 'LIDO', 'PREMETH', 'CETIRI', 'METH', 'MDMA',
-            'ROMI', 'TIZA', 'CLONI', 'APRACLONI',
+            'APRACLONI', 'CETIRI', 'CLONI', 'DIPHEN', 'KETA', 'LIDO', 'METH', 'PREMETH', 'ROMI', 'TIZA',
         ],
         # Verbatim copy of build_xts.py's own SUB_LABEL -- see the matching
         # comment on FTS's interference_labels above.
         'interference_labels': {
-            'DIPHEN': 'Diphenhydramine', 'KETA': 'Ketamine', 'LIDO': 'Lidocaine', 'PREMETH': 'Promethazine',
-            'CETIRI': 'Cetirizine', 'METH': 'Methamphetamine', 'MDMA': 'MDMA', 'ROMI': 'Romifidine',
-            'TIZA': 'Tizanidine', 'CLONI': 'Clonidine', 'APRACLONI': 'Apraclonidine',
+            'APRACLONI': 'Apraclonidine', 'CETIRI': 'Cetirizine', 'CLONI': 'Clonidine', 'DIPHEN': 'Diphenhydramine',
+            'KETA': 'Ketamine', 'LIDO': 'Lidocaine', 'METH': 'Methamphetamine', 'PREMETH': 'Promethazine',
+            'ROMI': 'Romifidine', 'TIZA': 'Tizanidine',
         },
         'hi_mg': 2.0, 'follow_up_mgs': [0.7, 0.2],
     },

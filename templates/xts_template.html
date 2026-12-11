@@ -750,7 +750,7 @@ function lotCardHTML(l, sortMode){
   const chips = l.interferents.length
     ? l.interferents.map(i => `<span class="chip">${i.label} @ ${i.min_mg_ml} mg/mL${i.min_intensity!==null?' (int. '+i.min_intensity+')':''}</span>`).join('')
     : totalInterferenceRuns > 0
-      ? `<span class="chip clean">No interferent detected</span>`
+      ? `<span class="chip clean">No interferent detected${untestedLabels(l).length ? ' (' + (SUBSTANCES.length - untestedLabels(l).length) + ' of ' + SUBSTANCES.length + ' tested)' : ''}</span>`
       : `<span class="chip untested">Not tested yet</span>`;
   const galleryKey = l.brand + '||' + l.lot;
   const keyAttr = esc(galleryKey);
@@ -886,11 +886,19 @@ function faintNoteClause(n){
 function otherNotableNotes(l){
   return notableNotesForLot(l).filter(t => !FAINT_NOTE_RE.test(t));
 }
+// Substances with no result at any concentration. "Not tested" is different from "tested, no false positive".
+function untestedLabels(l){
+  return SUBSTANCES.filter(s => l.matrix[s.code].run === 0).map(s => esc(s.label));
+}
+function untestedClause(l){
+  const u = untestedLabels(l);
+  return u.length ? ` Not tested: ${joinList(u)}.` : '';
+}
 function interferenceSentence(l, faintNotes){
   const total = Object.values(l.matrix).reduce((a,m)=>a+m.run,0);
   if (!total) return 'Interferents: not tested yet.' + faintNoteClause(faintNotes);
   const hits = l.interferents;
-  if (!hits.length) return `No interferent caused a false positive across ${total} replicates.` + faintNoteClause(faintNotes);
+  if (!hits.length) return `No tested interferent caused a false positive across ${total} replicates (0.7 and 0.2 mg/mL were run only where the 2.0 mg/mL strip was not a clear negative).` + untestedClause(l) + faintNoteClause(faintNotes);
   const low = hits.filter(i => i.min_mg_ml < 2), high = hits.filter(i => i.min_mg_ml >= 2);
   let s;
   if (low.length) {
@@ -902,6 +910,7 @@ function interferenceSentence(l, faintNotes){
   } else {
     s = `No interferent caused a false positive below 2 mg/mL; ${high.length <= 4 ? joinList(high.map(i => esc(i.label))) : high.length + ' substances'} did at 2 mg/mL.`;
   }
+  s += untestedClause(l);
   const faintSubs = hits.filter(i => i.faint_hits > 0);
   if (faintSubs.length) s += ` For ${faintSubs.length === hits.length ? 'all of these' : joinList(faintSubs.map(i => esc(i.label)))}, some reads were only a ${faintWord(1)}.`;
   return s + faintNoteClause(faintNotes);
@@ -969,7 +978,7 @@ function openDrawer(key){
   const interferentsHTML = l.interferents.length
     ? `<div class="interferent-list">${l.interferents.map(i=>`<div class="irow"><span>${i.label}</span><span>false-positive-risk at ≥ ${i.min_mg_ml} mg/mL &middot; intensity as low as ${i.min_intensity ?? '—'} &middot; ${i.hits}/${i.run} replicates</span></div>`).join('')}</div>`
     : drawerTotalInterferenceRuns > 0
-      ? `<div class="chip clean">No cross-reactive interferent detected across ${drawerTotalInterferenceRuns} interference replicates</div>`
+      ? `<div class="chip clean">No cross-reactive interferent detected across ${drawerTotalInterferenceRuns} interference replicates${untestedLabels(l).length ? ' (not tested: ' + untestedLabels(l).join(', ') + ')' : ''}</div>`
       : `<div class="chip untested">Not tested yet &mdash; no interference replicates recorded for this lot</div>`;
   const keyAttr = esc(key);
   const subRows = subs.map(s => `

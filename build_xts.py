@@ -4,15 +4,36 @@
 Usage:
     python3 build_xts.py <responses.xlsx> <photos_dir> <output.html> [<hosted_photos_dir>]
 
-<photos_dir> must contain the raw downloaded bytes of every photo referenced
-in the sheet's product/packaging photo column (column K) and its strip-photo
-column (column BT), named <drive_file_id>.<ext>. Missing photos are skipped
-with a warning, not a hard failure.
+Reads the responses to the 2026 "Xylazine Lot Characteristics" form (sheet
+1tNFIoefrNyWtAOhKNQEQJYEibgKOS5oxHGzYBnxPKZw). The previous (2025) form, which
+this script was originally written for, is in git history (last version: commit
+28b5118 and earlier). Differences from that form:
+
+* Columns are found by their header text, not by fixed position (as in
+  build_mts.py). The build stops with an error if a block has the wrong number
+  of columns: 25 strips in each of the three true-positive panels (1000 ng/mL
+  and 2500 ng/mL in DI water, 2500 ng/mL in tap water), 3 DI water blanks, and
+  10 interferents at 2.0, 0.7 and 0.2 mg/mL.
+* The panel is 10 interferents (MDMA was dropped; it never interfered).
+* The 0.7 and 0.2 mg/mL questions may be answered "Negative at 2.0 mg/mL" when
+  the 2.0 mg/mL strip was a clear negative; that means the lower levels were
+  skipped, so it counts as not run (never as a tested negative).
+* Result cells are phrases such as "Positive (test line intensity = 0)",
+  "Negative (intensity 4-10)" or "Faint test line (intensity = 1, 2, or 3)".
+  Scoring is unchanged: no line (0) is detected, a faint line (1-3) is
+  inconclusive and reads positive, 4+ is a miss / negative.
+* Five strip-photo questions (one per panel, one for the water blanks plus the
+  2.0 mg/mL interferents, one for the 0.7 / 0.2 mg/mL follow-ups) plus the
+  packaging photo; photos from every one of them are kept.
+
+Columns 1 and 2 of the sheet hold the tester's email address and the form's
+shared password. They are never read here.
 
 Each photo is also written, once, as a 1200 px JPEG to <hosted_photos_dir> (default:
 photos/v1/ next to <output.html>) and the page embeds only a thumbnail plus that file's
 name. A photo already present in <hosted_photos_dir> is reused and its original is not
-needed. See common.prepare_photo.
+needed. See common.prepare_photo. <photos_dir> holds the raw downloaded bytes of each
+photo, named <drive_file_id>.<ext>; missing photos are skipped with a warning.
 """
 import hashlib
 import os
@@ -27,27 +48,90 @@ from common import (
     reconcile_photo_counts, DASHBOARD_VERSION, HOSTED_PHOTO_SUBDIR,
 )
 
-SUBSTANCES = ['DIPHEN', 'KETA', 'LIDO', 'PREMETH', 'CETIRI', 'METH', 'MDMA', 'ROMI', 'TIZA', 'CLONI', 'APRACLONI']
+# Panel order follows the form. The code for promethazine stays PREMETH (the page template and
+# completion_rules.py key on it); the sheet itself writes PROMETH.
+SUBSTANCES = ['APRACLONI', 'CETIRI', 'CLONI', 'DIPHEN', 'KETA', 'LIDO', 'METH', 'PREMETH', 'ROMI', 'TIZA']
 SUB_LABEL = {
-    'DIPHEN': 'Diphenhydramine', 'KETA': 'Ketamine', 'LIDO': 'Lidocaine', 'PREMETH': 'Promethazine',
-    'CETIRI': 'Cetirizine', 'METH': 'Methamphetamine', 'MDMA': 'MDMA', 'ROMI': 'Romifidine',
-    'TIZA': 'Tizanidine', 'CLONI': 'Clonidine', 'APRACLONI': 'Apraclonidine',
+    'APRACLONI': 'Apraclonidine', 'CETIRI': 'Cetirizine', 'CLONI': 'Clonidine', 'DIPHEN': 'Diphenhydramine',
+    'KETA': 'Ketamine', 'LIDO': 'Lidocaine', 'METH': 'Methamphetamine', 'PREMETH': 'Promethazine',
+    'ROMI': 'Romifidine', 'TIZA': 'Tizanidine',
 }
+# First word of the form's substance label (upper case, no asterisk) -> code. Order matters: APRACLONIDINE
+# must be tried before CLONIDINE.
+LABEL_PREFIX_TO_CODE = [
+    ('APRACLON', 'APRACLONI'), ('CETIR', 'CETIRI'), ('CLONI', 'CLONI'), ('DIPHEN', 'DIPHEN'), ('KETA', 'KETA'),
+    ('LIDO', 'LIDO'), ('METH', 'METH'), ('PROMETH', 'PREMETH'), ('ROMI', 'ROMI'), ('TIZA', 'TIZA'),
+]
 LEVEL_MG = {'HI': 2.0, 'MED': 0.7, 'LO': 0.2}
-HI = list(range(38, 49))
-MED = list(range(49, 60))
-LO = list(range(60, 71))
-TP_2500_DI = list(range(22, 27))
-TP_2500_TAP = list(range(27, 32))
-TP_1000_DI = list(range(32, 37))
-TN_WATER = 37
+LEVELS = ('HI', 'MED', 'LO')
+TP_KEYS = ('2500_di', '2500_tap', '1000_di')
+N_STRIPS = 25
+N_BLANKS = 3
 
-# 0-indexed column positions, verified against the live sheet 2026-08.
-# If the form's question order ever changes, re-verify against a fresh header row.
-COL = dict(
-    ts=0, name=2, affiliation=3, brand=6, lot=7, expiration=8,
-    source=9, photos=10, strip_photos=71, notes=72,
-)
+
+def substance_code(label):
+    first = label.replace('*', '').strip().split()[0].upper()
+    for prefix, code in LABEL_PREFIX_TO_CODE:
+        if first.startswith(prefix):
+            return code
+    raise RuntimeError(f'unrecognized interferent "{label}": add it to SUBSTANCES / SUB_LABEL / LABEL_PREFIX_TO_CODE')
+
+
+def find_columns(header):
+    """Map the form's header row to column indexes by label text."""
+    def first(prefix):
+        for i, h in enumerate(header):
+            if h.strip().lower().startswith(prefix.lower()):
+                return i
+        raise RuntimeError(f'XTS sheet has no column starting with "{prefix}"')
+
+    cols = dict(
+        ts=0, name=first('Your Name'), affiliation=first('Your affiliation'), brand=first('Brand'),
+        lot=first('Lot Number'), expiration=first('Expiration Date'), source=first('How did you get'),
+        notes=first('Any other notes'),
+        photos_packaging=first('Upload a photo of the front and back'),
+        photos_strips=[
+            first('Upload a photo showing the 1000 ng'),
+            first('Upload a photo showing the 2500 ng/mL xylazine in DI'),
+            first('Upload a photo showing the 2500 ng/mL xylazine in tap'),
+            first('Upload a photo of the 3 DI water'),
+            first('Upload a photo showing any 0.7 and 0.2'),
+        ],
+    )
+    tp = {k: [] for k in TP_KEYS}
+    tn = []
+    interf = {lvl: {} for lvl in LEVELS}
+    for i, h in enumerate(header):
+        h = re.sub(r'\s+', ' ', h)
+        if h.startswith('True positive:'):
+            m = re.search(r'in the (\d+) ng/mL xylazine HCl solution in (DI water|tap water)', h)
+            if not m:
+                raise RuntimeError(f'cannot tell which true-positive panel column {i} belongs to')
+            key = f"{m.group(1)}_{'di' if m.group(2) == 'DI water' else 'tap'}"
+            if key not in tp:
+                raise RuntimeError(f'unexpected true-positive panel {key} in column {i}')
+            tp[key].append(i)
+        elif h.startswith('True negative:'):
+            tn.append(i)
+        elif h.startswith('Interferences at 2.0 mg/mL'):
+            m = re.search(r'\[(.+?)\]\s*$', h)
+            interf['HI'][substance_code(m.group(1))] = i
+        elif h.startswith('Interferences at 0.7 and 0.2 mg/mL'):
+            m = re.search(r'\[(.+?)\s*(0\.7|0\.2)\s*mg/mL\]\s*$', h)
+            if not m:
+                raise RuntimeError(f'cannot read the substance and level from column {i}')
+            interf['MED' if m.group(2) == '0.7' else 'LO'][substance_code(m.group(1))] = i
+    for key in TP_KEYS:
+        if len(tp[key]) != N_STRIPS:
+            raise RuntimeError(f'{key}: expected {N_STRIPS} strip columns, found {len(tp[key])}')
+    if len(tn) != N_BLANKS:
+        raise RuntimeError(f'expected {N_BLANKS} water blank columns, found {len(tn)}')
+    for lvl in LEVELS:
+        missing = [s for s in SUBSTANCES if s not in interf[lvl]]
+        if missing:
+            raise RuntimeError(f'interferents missing at {LEVEL_MG[lvl]} mg/mL: {missing}')
+    cols.update(tp=tp, tn=tn, interf=interf)
+    return cols
 
 
 def lotkey(brand, lot):
@@ -55,26 +139,39 @@ def lotkey(brand, lot):
     return f"{brand.strip()}||{lot.upper().replace(' ', '')}"
 
 
+_UNRECOGNIZED = set()
+
+
 def parse_result(cell):
-    """Classify one result cell. Xylazine strips report either a flat
-    "Positive"/"Did not run"/"invalid", or a 1-10 line-intensity score
-    (sometimes a range like "5-10" or a comma list like "2, 3"). Per lab
-    guidance, intensities of 1-3 are effectively unreadable in practice and
-    get treated the same as a flat "Positive" for both detection and
-    interference purposes. A cell with a range or list uses the *lowest*
-    number present — the most conservative reading."""
+    """Classify one result cell.
+
+    "Positive (test line intensity = 0)"        -> positive (no line), reads positive.
+    "Faint test line (intensity = 1, 2, or 3)"  -> faint line, reads positive (inconclusive).
+    "Negative (intensity 4-10)"                 -> intensity 4, reads negative.
+    "Negative" with no number                   -> clear negative.
+    "Invalid"                                   -> invalid.
+    "Did not test" / "Did not run" / blank / "Negative at 2.0 mg/mL" -> None (not run; the last one is
+        the follow-up answer meaning the 2.0 mg/mL strip was a clear negative, so 0.7 and 0.2 were skipped).
+    A range or list uses its lowest number, the most conservative reading. Per lab guidance intensities
+    of 1-3 are effectively unreadable in practice and are treated like a positive for detection and
+    interference purposes."""
     v = (cell or '').strip()
-    if v == '' or v.lower() == 'did not run':
+    low = v.lower()
+    if v == '' or low.startswith('did not') or low.startswith('negative at'):
         return None
-    if v.lower() == 'invalid':
+    if low.startswith('invalid'):
         return {'kind': 'invalid', 'min_intensity': None, 'reads_positive': None}
     nums = [int(n) for n in re.findall(r'\d+', v)]
-    has_positive_word = 'positive' in v.lower()
-    if has_positive_word and not nums:
-        return {'kind': 'positive', 'min_intensity': None, 'reads_positive': True}
     if nums:
         min_i = min(nums)
-        return {'kind': 'intensity', 'min_intensity': min_i, 'reads_positive': (min_i <= 3 or has_positive_word)}
+        if min_i == 0:
+            return {'kind': 'positive', 'min_intensity': 0, 'reads_positive': True}
+        return {'kind': 'intensity', 'min_intensity': min_i, 'reads_positive': min_i <= 3}
+    if low.startswith('positive'):
+        return {'kind': 'positive', 'min_intensity': 0, 'reads_positive': True}
+    if low.startswith('negative'):
+        return {'kind': 'negative', 'min_intensity': None, 'reads_positive': False}
+    _UNRECOGNIZED.add(v)
     return {'kind': 'unrecognized', 'min_intensity': None, 'reads_positive': None}
 
 
@@ -98,29 +195,36 @@ def panel_stats(row, cols):
     return run, pos, clean_pos
 
 
+def photo_list(cell, kind):
+    return [{'url': u.strip(), 'kind': kind} for u in (cell or '').split(',') if u.strip()]
+
+
 def parse_records(header, rows):
+    C = find_columns(header)
     records = []
     for r in rows:
-        dt = excel_serial_to_dt(r[COL['ts']])
-        if not r[COL['brand']].strip() or not r[COL['lot']].strip() or dt is None:
+        r = list(r) + [''] * (len(header) - len(r))
+        dt = excel_serial_to_dt(r[C['ts']])
+        if not r[C['brand']].strip() or not r[C['lot']].strip() or dt is None:
             continue
-        photos = [{'url': u.strip(), 'kind': 'packaging'} for u in r[COL['photos']].split(',') if u.strip()] + \
-            [{'url': u.strip(), 'kind': 'strip'} for u in r[COL['strip_photos']].split(',') if u.strip()]
-        interference = {}
-        for i, sub in enumerate(SUBSTANCES):
-            interference[sub] = {'HI': r[HI[i]], 'MED': r[MED[i]], 'LO': r[LO[i]]}
+        photos = photo_list(r[C['photos_packaging']], 'packaging')
+        for c in C['photos_strips']:
+            photos += photo_list(r[c], 'strip')
+        interference = {sub: {lvl: r[C['interf'][lvl][sub]] for lvl in LEVELS} for sub in SUBSTANCES}
         records.append({
-            'dt': dt, 'name': r[COL['name']], 'affiliation': r[COL['affiliation']],
-            'brand': r[COL['brand']], 'lot': fix_numeric_id(r[COL['lot']]),
-            'expiration_dt': excel_serial_to_dt(r[COL['expiration']]),
-            'source': r[COL['source']], 'photos': photos,
-            'tp_2500_di': panel_stats(r, TP_2500_DI),
-            'tp_2500_tap': panel_stats(r, TP_2500_TAP),
-            'tp_1000_di': panel_stats(r, TP_1000_DI),
-            'tn_water': parse_result(r[TN_WATER]),
+            'dt': dt, 'name': r[C['name']], 'affiliation': r[C['affiliation']],
+            'brand': r[C['brand']], 'lot': fix_numeric_id(r[C['lot']]),
+            'expiration_dt': excel_serial_to_dt(r[C['expiration']]),
+            'source': r[C['source']], 'photos': photos,
+            'tp_2500_di': panel_stats(r, C['tp']['2500_di']),
+            'tp_2500_tap': panel_stats(r, C['tp']['2500_tap']),
+            'tp_1000_di': panel_stats(r, C['tp']['1000_di']),
+            'tn_cells': [parse_result(r[c]) for c in C['tn']],
             'interference': interference,
-            'notes': r[COL['notes']] if len(r) > COL['notes'] else '',
+            'notes': r[C['notes']],
         })
+    if _UNRECOGNIZED:
+        print('WARNING: result wording not recognized (those cells are ignored):', sorted(_UNRECOGNIZED))
     return records
 
 
@@ -153,11 +257,13 @@ def build_dashboard_data(records):
             L['tp'][key][1] += pos
             L['tp'][key][2] += clean_pos
 
-        tn = r['tn_water']
-        if tn and tn['kind'] not in ('invalid', 'unrecognized'):
-            L['tn_run'] += 1
-            if tn['reads_positive']:
-                L['tn_pos'] += 1
+        tn_run = tn_pos = 0
+        for res in r['tn_cells']:
+            if res and res['kind'] not in ('invalid', 'unrecognized'):
+                tn_run += 1
+                tn_pos += 1 if res['reads_positive'] else 0
+        L['tn_run'] += tn_run
+        L['tn_pos'] += tn_pos
 
         row_flags = []
         for sub in SUBSTANCES:
@@ -190,7 +296,7 @@ def build_dashboard_data(records):
             'expiration': r['expiration_dt'].strftime('%-m/%-d/%Y') if r['expiration_dt'] else None,
             'post_exp': post_exp,
             'tp_2500_di': r['tp_2500_di'], 'tp_2500_tap': r['tp_2500_tap'], 'tp_1000_di': r['tp_1000_di'],
-            'tn_water': tn, 'interferents_flagged': row_flags,
+            'tn_water': [tn_run, tn_pos], 'interferents_flagged': row_flags,
             'n_photos': len(r['photos']), 'first_photo': r['photos'][0]['url'] if r['photos'] else None,
             'notes': r['notes'], 'source': r['source'],
             'claude_notes': claude_notes, 'plain_notes': plain_notes[0] if plain_notes else '',
