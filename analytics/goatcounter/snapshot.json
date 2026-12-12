@@ -1,27 +1,27 @@
 {
-  "pulled_at": "2026-12-05T01:36:18Z",
+  "pulled_at": "2026-12-12T01:39:28Z",
   "period_start": "2026-08-01T00:00:00Z",
-  "period_end": "2026-12-05T01:36:13Z",
-  "total_pageviews": 732,
-  "total_events": 115,
+  "period_end": "2026-12-12T01:39:22Z",
+  "total_pageviews": 775,
+  "total_events": 116,
   "pages": [
     {
       "path": "/test_strip_dashboard",
       "title": "Lieberman Lab \u2014 Test Strip Lot Checking Program",
       "is_event": false,
-      "count": 253
+      "count": 268
     },
     {
       "path": "/test_strip_dashboard/fts.html",
       "title": "FTS Lot Characteristics \u2014 Lieberman Lab",
       "is_event": false,
-      "count": 215
+      "count": 228
     },
     {
       "path": "/test_strip_dashboard/xts.html",
       "title": "XTS Lot Characteristics \u2014 Lieberman Lab",
       "is_event": false,
-      "count": 131
+      "count": 136
     },
     {
       "path": "fts-view-matrix",
@@ -30,16 +30,22 @@
       "count": 41
     },
     {
+      "path": "xts-view-matrix",
+      "title": "XTS view: matrix",
+      "is_event": true,
+      "count": 22
+    },
+    {
       "path": "fts-view-log",
       "title": "FTS view: log",
       "is_event": true,
       "count": 22
     },
     {
-      "path": "xts-view-matrix",
-      "title": "XTS view: matrix",
-      "is_event": true,
-      "count": 21
+      "path": "/test_strip_dashboard/mts.html",
+      "title": "MTS Lot Characteristics (DRAFT) \u2014 Lieberman Lab",
+      "is_event": false,
+      "count": 18
     },
     {
       "path": "fts-view-lots",
@@ -52,12 +58,6 @@
       "title": "XTS view: log",
       "is_event": true,
       "count": 11
-    },
-    {
-      "path": "/test_strip_dashboard/mts.html",
-      "title": "MTS Lot Characteristics (DRAFT) \u2014 Lieberman Lab",
-      "is_event": false,
-      "count": 9
     },
     {
       "path": "/test_strip_dashboard/methodology.html",
