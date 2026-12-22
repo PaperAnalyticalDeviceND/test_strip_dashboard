@@ -58,6 +58,8 @@ def _top_interferents(data, k):
     counts = {}
     for lot in data['lots']:
         for i in lot['interferents']:
+            if i.get('clear_hits', 1) == 0:  # faint lines only: inconclusive, not a false positive
+                continue
             counts[i['label']] = counts.get(i['label'], 0) + 1
     return [lab for lab, _ in sorted(counts.items(), key=lambda kv: -kv[1])[:k]], counts
 

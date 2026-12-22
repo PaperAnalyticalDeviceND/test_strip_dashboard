@@ -40,6 +40,7 @@ import os
 import re
 import sys
 from collections import defaultdict
+from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (
@@ -130,7 +131,9 @@ def find_columns(header):
         missing = [s for s in SUBSTANCES if s not in interf[lvl]]
         if missing:
             raise RuntimeError(f'interferents missing at {LEVEL_MG[lvl]} mg/mL: {missing}')
-    cols.update(tp=tp, tn=tn, interf=interf)
+    # The test date is optional; the form timestamp is only when the results were typed in.
+    tested = next((i for i, h in enumerate(header) if h.strip().lower() == 'date tested'), None)
+    cols.update(tp=tp, tn=tn, interf=interf, tested=tested)
     return cols
 
 
@@ -199,6 +202,20 @@ def photo_list(cell, kind):
     return [{'url': u.strip(), 'kind': kind} for u in (cell or '').split(',') if u.strip()]
 
 
+def parse_test_date(cell):
+    """A 'Date tested' cell: an Excel date serial, or M/D/YYYY text. None if blank or unreadable."""
+    text = str(cell or '').strip()
+    if not text:
+        return None
+    dt = excel_serial_to_dt(text)
+    if dt is None:
+        try:
+            dt = datetime.strptime(text, '%m/%d/%Y')
+        except ValueError:
+            print(f'WARNING: "Date tested" not readable, using the submission date instead: {text!r}')
+    return dt
+
+
 def parse_records(header, rows):
     C = find_columns(header)
     records = []
@@ -212,7 +229,8 @@ def parse_records(header, rows):
             photos += photo_list(r[c], 'strip')
         interference = {sub: {lvl: r[C['interf'][lvl][sub]] for lvl in LEVELS} for sub in SUBSTANCES}
         records.append({
-            'dt': dt, 'name': r[C['name']], 'affiliation': r[C['affiliation']],
+            'dt': dt, 'test_dt': parse_test_date(r[C['tested']]) if C['tested'] is not None else None,
+            'name': r[C['name']], 'affiliation': r[C['affiliation']],
             'brand': r[C['brand']], 'lot': fix_numeric_id(r[C['lot']]),
             'expiration_dt': excel_serial_to_dt(r[C['expiration']]),
             'source': r[C['source']], 'photos': photos,
@@ -230,11 +248,12 @@ def parse_records(header, rows):
 
 def build_dashboard_data(records):
     lots = defaultdict(lambda: {
+        'test_dates': [],
         'brand': '', 'lot': '', 'expirations': set(), 'submissions': [], 'testers': set(), 'photos': [],
         'tp': {'2500_di': [0, 0, 0], '2500_tap': [0, 0, 0], '1000_di': [0, 0, 0]},
         'tn_run': 0, 'tn_pos': 0,
         'sub_stats': defaultdict(lambda: {
-            'run': 0, 'hits': 0, 'faint_hits': 0, 'min_mg': None, 'min_intensity': None,
+            'run': 0, 'hits': 0, 'faint_hits': 0, 'clear_hits': 0, 'clear_min_mg': None, 'faint_min_mg': None, 'min_mg': None, 'min_intensity': None,
             'by_level': {'HI': {'run': 0, 'hits': 0}, 'MED': {'run': 0, 'hits': 0}, 'LO': {'run': 0, 'hits': 0}},
         }),
     })
@@ -274,23 +293,31 @@ def build_dashboard_data(records):
                 st = L['sub_stats'][sub]
                 st['run'] += 1
                 st['by_level'][level]['run'] += 1
+                # Three-way split, as for the xylazine reads: a clear false positive (no test line),
+                # inconclusive (faint line, intensity 1-3), or negative.
+                if res['reads_positive']:
+                    kind = 'faint' if res['kind'] == 'intensity' and res['min_intensity'] >= 1 else 'clear'
+                    mg_key = f'{kind}_min_mg'
+                    st[f'{kind}_hits'] += 1
+                    if st[mg_key] is None or LEVEL_MG[level] < st[mg_key]:
+                        st[mg_key] = LEVEL_MG[level]
                 if res['reads_positive']:
                     st['hits'] += 1
                     st['by_level'][level]['hits'] += 1
                     mg = LEVEL_MG[level]
                     if st['min_mg'] is None or mg < st['min_mg']:
                         st['min_mg'] = mg
-                    # a hit read from a 1-3 intensity (not a flat Positive / intensity 0) is a faint test line
-                    if res['kind'] == 'intensity' and res['min_intensity'] >= 1:
-                        st['faint_hits'] += 1
                     if res['min_intensity'] is not None and (st['min_intensity'] is None or res['min_intensity'] < st['min_intensity']):
                         st['min_intensity'] = res['min_intensity']
                     row_flags.append(f"{sub}@{mg}")
 
-        post_exp = bool(r['expiration_dt'] and r['dt'].date() > r['expiration_dt'].date())
+        tested = r['test_dt'] or r['dt']
+        L['test_dates'].append(tested)
+        post_exp = bool(r['expiration_dt'] and tested.date() > r['expiration_dt'].date())
         claude_notes, plain_notes = split_claude_notes(r['notes'])
         sub_rows.append({
-            'id': idx, 'timestamp': r['dt'].strftime('%-m/%-d/%Y %H:%M:%S'), 'ts_sort': r['dt'].isoformat(),
+            'id': idx, 'timestamp': r['dt'].strftime('%-m/%-d/%Y %H:%M:%S'), 'ts_sort': tested.isoformat(),
+            'date': tested.strftime('%-m/%-d/%Y'), 'date_is_submission': r['test_dt'] is None,
             'tester': r['name'], 'affiliation': r['affiliation'],
             'brand': r['brand'], 'lot': fix_numeric_id(r['lot']),
             'expiration': r['expiration_dt'].strftime('%-m/%-d/%Y') if r['expiration_dt'] else None,
@@ -308,11 +335,12 @@ def build_dashboard_data(records):
         interferents = []
         for sub, st in L['sub_stats'].items():
             if st['hits'] > 0:
-                interferents.append({'substance': sub, 'label': SUB_LABEL[sub], 'min_mg_ml': st['min_mg'], 'min_intensity': st['min_intensity'], 'hits': st['hits'], 'faint_hits': st['faint_hits'], 'run': st['run']})
+                interferents.append({'substance': sub, 'label': SUB_LABEL[sub], 'min_mg_ml': st['min_mg'], 'min_intensity': st['min_intensity'], 'hits': st['hits'], 'faint_hits': st['faint_hits'], 'clear_hits': st['clear_hits'], 'clear_min_mg': st['clear_min_mg'], 'faint_min_mg': st['faint_min_mg'], 'run': st['run']})
         interferents.sort(key=lambda x: x['min_mg_ml'])
         matrix = {
             sub: {
                 'run': L['sub_stats'][sub]['run'], 'hits': L['sub_stats'][sub]['hits'], 'faint_hits': L['sub_stats'][sub]['faint_hits'],
+                'clear_hits': L['sub_stats'][sub]['clear_hits'], 'clear_min_mg': L['sub_stats'][sub]['clear_min_mg'], 'faint_min_mg': L['sub_stats'][sub]['faint_min_mg'],
                 'min_mg': L['sub_stats'][sub]['min_mg'], 'min_intensity': L['sub_stats'][sub]['min_intensity'],
                 'by_level': L['sub_stats'][sub]['by_level'],
             }
@@ -332,6 +360,7 @@ def build_dashboard_data(records):
             'expirations': [d.strftime('%-m/%-d/%Y') for d in sorted(L['expirations'])],
             'n_submissions': len(L['submissions']), 'testers': sorted(L['testers']),
             'first_submitted': min(dates).strftime('%Y-%m-%d'), 'last_submitted': max(dates).strftime('%Y-%m-%d'),
+            'first_tested': min(L['test_dates']).strftime('%Y-%m-%d'), 'last_tested': max(L['test_dates']).strftime('%Y-%m-%d'),
             'tp_2500_di_run': L['tp']['2500_di'][0], 'tp_2500_di_pos': L['tp']['2500_di'][1], 'tp_2500_di_rate': rate(L['tp']['2500_di']),
             'tp_2500_tap_run': L['tp']['2500_tap'][0], 'tp_2500_tap_pos': L['tp']['2500_tap'][1], 'tp_2500_tap_rate': rate(L['tp']['2500_tap']),
             'tp_1000_di_run': L['tp']['1000_di'][0], 'tp_1000_di_pos': L['tp']['1000_di'][1], 'tp_1000_di_rate': rate(L['tp']['1000_di']),
@@ -368,7 +397,7 @@ def build_dashboard_data(records):
     low_rate, low_run, low_pos = pooled('tp_1000_di_run', 'tp_1000_di_pos')
     tn_run_total = sum(l['tn_run'] for l in lot_out)
     tn_pos_total = sum(l['tn_pos'] for l in lot_out)
-    dts = [r['dt'] for r in records]
+    dts = [r['test_dt'] or r['dt'] for r in records]
 
     def split(key):
         # [clear, faint, miss, run] pooled across lots

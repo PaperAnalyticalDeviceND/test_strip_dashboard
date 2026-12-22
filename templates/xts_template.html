@@ -175,6 +175,8 @@
   .chip{ font-family:var(--font-mono); font-size:11px; padding:3px 8px; border-radius:20px; background:var(--warn-tint); color:var(--warn); border:1px solid transparent; }
   .chip.clean{background:var(--good-tint); color:var(--good);}
   .chip.untested{background:var(--surface-2); color:var(--ink-3);}
+  .chip.inc{background:transparent; color:var(--ink); border:1px solid var(--seg-inc); box-shadow:inset 4px 0 0 var(--seg-inc); padding-left:10px;}
+  .inc-tag{font-size:9.5px; margin-top:3px; padding:1px 4px; border-radius:4px; background:var(--seg-inc); color:#1c1c1c; white-space:nowrap;}
 
   .lot-card-foot{ display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--ink-3); padding-top:10px; border-top:1px solid var(--border); }
 
@@ -200,6 +202,8 @@
   .interferent-list .irow span:last-child{font-family:var(--font-mono); color:var(--warn); font-weight:600; text-align:right; white-space:nowrap;}
   .drawer-sub-table{width:100%; border-collapse:collapse; font-size:12px;}
   .drawer-sub-table th{text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-3); padding:6px 6px; border-bottom:1px solid var(--border);}
+  .interferent-list .irow.inc{background:transparent; border:1px solid var(--seg-inc); box-shadow:inset 4px 0 0 var(--seg-inc);}
+  .interferent-list .irow.inc span:last-child{color:var(--ink);}
   .drawer-sub-table td{padding:7px 6px; border-bottom:1px solid var(--border); vertical-align:top;}
   .drawer-sub-table td.mono{font-family:var(--font-mono); font-variant-numeric:tabular-nums;}
   .drawer-sub-table td.post-exp{color:var(--crit); font-weight:600;}
@@ -425,7 +429,7 @@
   </section>
 
   <footer>
-    <strong>Method.</strong> All figures on this page are based on reports to the password-protected lot checking data collector form. If your lab wants to participate, contact <a href="mailto:mlieberm@nd.edu">Prof.&nbsp;Lieberman</a>. A lot is identified by Brand&nbsp;+&nbsp;Lot&nbsp;number; expiration dates are recorded but not used for matching, since testers occasionally mistype them. Three true-positive panels are tracked separately for 2500&nbsp;ng/mL xylazine in DI water, 2500&nbsp;ng/mL in (hard) tap water, and 1000&nbsp;ng/mL in DI water &mdash; comparing the first two isolates the effect of water hardness; comparing DI at two concentrations shows sensitivity near the low end. True negative results are from testing with DI water, pooled across lots. <strong>Result reading.</strong> Testers score each test line's visibility on a 1&ndash;10 intensity scale (10&nbsp;=&nbsp;dark and obvious, 1&nbsp;=&nbsp;so faint viewers disagree whether it's there), or record a flat &ldquo;Positive&rdquo; when the control line only was seen. Each detection read is sorted into three groups: <em>detected</em> (a flat &ldquo;Positive&rdquo;, no test line), <em>inconclusive</em> (a test line of intensity 1&ndash;3, so faint that a reader in imperfect lighting is likely to miss it, and not safe to call either way) and <em>missed</em> (a clear test line, intensity 4&ndash;10). The bars show all three, and the headline percentage is the detected share only. For the interference matrix, a faint line (1&ndash;3) is still counted as a hit, the conservative choice there. Cells with a range (e.g. &ldquo;5&ndash;10&rdquo;) or a comma-separated list use the lowest value in that cell, the most conservative reading. Thumbnails use the first product/packaging or strip photo uploaded per lot (product/packaging and strip photos are both pulled in and merged into one gallery); a hash of each photo's contents is used to skip duplicate uploads of the same image. Refresh is manual for now. Chemical structure thumbnails on the interference matrix page are skeletal formulas from Wikimedia Commons (public domain; click a structure to open its source Wikipedia article).
+    <strong>Method.</strong> All figures on this page are based on reports to the password-protected lot checking data collector form. If your lab wants to participate, contact <a href="mailto:mlieberm@nd.edu">Prof.&nbsp;Lieberman</a>. A lot is identified by Brand&nbsp;+&nbsp;Lot&nbsp;number; expiration dates are recorded but not used for matching, since testers occasionally mistype them. Three true-positive panels are tracked separately for 2500&nbsp;ng/mL xylazine in DI water, 2500&nbsp;ng/mL in (hard) tap water, and 1000&nbsp;ng/mL in DI water &mdash; comparing the first two isolates the effect of water hardness; comparing DI at two concentrations shows sensitivity near the low end. True negative results are from testing with DI water, pooled across lots. <strong>Result reading.</strong> Testers score each test line's visibility on a 1&ndash;10 intensity scale (10&nbsp;=&nbsp;dark and obvious, 1&nbsp;=&nbsp;so faint viewers disagree whether it's there), or record a flat &ldquo;Positive&rdquo; when the control line only was seen. Each detection read is sorted into three groups: <em>detected</em> (a flat &ldquo;Positive&rdquo;, no test line), <em>inconclusive</em> (a test line of intensity 1&ndash;3, so faint that a reader in imperfect lighting is likely to miss it, and not safe to call either way) and <em>missed</em> (a clear test line, intensity 4&ndash;10). The bars show all three, and the headline percentage is the detected share only. Interferents are sorted the same way: <em>false positive</em> (no test line), <em>inconclusive</em> (faint line, 1&ndash;3) or negative (4&ndash;10); inconclusive reads are shown separately and are not counted as false positives. Cells with a range (e.g. &ldquo;5&ndash;10&rdquo;) or a comma-separated list use the lowest value in that cell, the most conservative reading. Thumbnails use the first product/packaging or strip photo uploaded per lot (product/packaging and strip photos are both pulled in and merged into one gallery); a hash of each photo's contents is used to skip duplicate uploads of the same image. Refresh is manual for now. Chemical structure thumbnails on the interference matrix page are skeletal formulas from Wikimedia Commons (public domain; click a structure to open its source Wikipedia article).
     <br><span id="versionNote"></span>
     <br><a class="datause-btn" href="data-use.html">Data use &amp; protection</a>
 <p class="disclaimer" role="note">These results are solely the responsibility of the Lieberman Lab and technical contributors to the lot checking project.  They do not represent the official views of the University of Notre Dame.</p>
@@ -690,7 +694,7 @@ function sortLots(list, mode){
     const gb = (det(b,'2500_di')??0)-(det(b,'2500_tap')??0);
     return ga - gb;
   });
-  else if (mode === 'recent') arr.sort((a,b)=> (b.last_submitted||'').localeCompare(a.last_submitted||''));
+  else if (mode === 'recent') arr.sort((a,b)=> (b.last_tested||'').localeCompare(a.last_tested||''));
   else if (mode === 'most_tested') arr.sort((a,b)=> b.n_submissions - a.n_submissions);
   else if (mode === 'az') arr.sort((a,b)=> a.brand.localeCompare(b.brand));
   else if (mode === 'expiration') {
@@ -753,10 +757,21 @@ function expirationChip(l){
   const label = d >= new Date() ? `Expires ${l.expirations[l.expirations.length-1]}` : `Expired ${l.expirations[l.expirations.length-1]}`;
   return `<div class="chip-row"><span class="chip ${d >= new Date() ? 'clean' : ''}">${esc(label)}</span></div>`;
 }
+/* Interferents are split like the xylazine reads: a false positive (no test line) or inconclusive
+   (faint line, intensity 1-3). A substance is listed as inconclusive only where that adds something:
+   no false positive at all, or a faint line at a lower concentration than the lowest false positive. */
+function fpInterferents(l){
+  return l.interferents.filter(i => i.clear_hits > 0).sort((a,b) => a.clear_min_mg - b.clear_min_mg);
+}
+function incInterferents(l){
+  return l.interferents.filter(i => i.faint_hits > 0 && (!i.clear_hits || i.faint_min_mg < i.clear_min_mg))
+    .sort((a,b) => a.faint_min_mg - b.faint_min_mg);
+}
 function lotCardHTML(l, sortMode){
   const totalInterferenceRuns = Object.values(l.matrix).reduce((a,m)=>a+m.run,0);
   const chips = l.interferents.length
-    ? l.interferents.map(i => `<span class="chip">${i.label} @ ${i.min_mg_ml} mg/mL${i.min_intensity!==null?' (int. '+i.min_intensity+')':''}</span>`).join('')
+    ? fpInterferents(l).map(i => `<span class="chip">${i.label} @ ${i.clear_min_mg} mg/mL</span>`).join('')
+      + incInterferents(l).map(i => `<span class="chip inc">${i.label} inconclusive @ ${i.faint_min_mg} mg/mL</span>`).join('')
     : totalInterferenceRuns > 0
       ? `<span class="chip clean">No interferent detected${untestedLabels(l).length ? ' (' + (SUBSTANCES.length - untestedLabels(l).length) + ' of ' + SUBSTANCES.length + ' tested)' : ''}</span>`
       : `<span class="chip untested">Not tested yet</span>`;
@@ -792,7 +807,7 @@ function lotCardHTML(l, sortMode){
       ${sortMode === 'expiration' ? expirationChip(l) : ''}
       <div class="lot-card-foot">
         <span>${l.n_submissions} submission${l.n_submissions>1?'s':''} &middot; ${l.testers.length} tester${l.testers.length>1?'s':''}</span>
-        <span>last ${l.last_submitted}</span>
+        <span>last tested ${l.last_tested}</span>
       </div>
     </article>`;
 }
@@ -905,23 +920,26 @@ function untestedClause(l){
 function interferenceSentence(l, faintNotes){
   const total = Object.values(l.matrix).reduce((a,m)=>a+m.run,0);
   if (!total) return 'Interferents: not tested yet.' + faintNoteClause(faintNotes);
-  const hits = l.interferents;
-  if (!hits.length) return `No tested interferent caused a false positive across ${total} replicates (0.7 and 0.2 mg/mL were run only where the 2.0 mg/mL strip was not a clear negative).` + untestedClause(l) + faintNoteClause(faintNotes);
-  const low = hits.filter(i => i.min_mg_ml < 2), high = hits.filter(i => i.min_mg_ml >= 2);
+  const fp = fpInterferents(l), inc = incInterferents(l);
+  if (!fp.length && !inc.length) return `No tested interferent caused a false positive across ${total} replicates (0.7 and 0.2 mg/mL were run only where the 2.0 mg/mL strip was not a clear negative).` + untestedClause(l) + faintNoteClause(faintNotes);
+  const byLevel = (list, key) => {
+    const byMg = {};
+    list.forEach(i => (byMg[i[key]] = byMg[i[key]] || []).push(esc(i.label)));
+    return joinList(Object.keys(byMg).map(Number).sort((a,b)=>a-b).map(mg => `${joinList(byMg[mg])} (at ${mg} mg/mL)`));
+  };
+  const low = fp.filter(i => i.clear_min_mg < 2), high = fp.filter(i => i.clear_min_mg >= 2);
+  const highNames = high.length <= 4 ? joinList(high.map(i => esc(i.label))) : high.length + ' substances';
   let s;
   if (low.length) {
-    const byMg = {};
-    low.forEach(i => (byMg[i.min_mg_ml] = byMg[i.min_mg_ml] || []).push(esc(i.label)));
-    const parts = Object.keys(byMg).map(Number).sort((a,b)=>a-b).map(mg => `${joinList(byMg[mg])} (at ${mg} mg/mL)`);
-    s = `Below 2 mg/mL, false positives came from ${joinList(parts)}.`;
-    if (high.length) s += ` ${high.length <= 4 ? joinList(high.map(i => esc(i.label))) : high.length + ' more substances'} caused false positives only at 2 mg/mL.`;
+    s = `Below 2 mg/mL, false positives came from ${byLevel(low, 'clear_min_mg')}.`;
+    if (high.length) s += ` ${high.length <= 4 ? highNames : high.length + ' more substances'} caused false positives only at 2 mg/mL.`;
+  } else if (high.length) {
+    s = `No interferent caused a false positive below 2 mg/mL; ${highNames} did at 2 mg/mL.`;
   } else {
-    s = `No interferent caused a false positive below 2 mg/mL; ${high.length <= 4 ? joinList(high.map(i => esc(i.label))) : high.length + ' substances'} did at 2 mg/mL.`;
+    s = 'No tested interferent caused a clear false positive.';
   }
-  s += untestedClause(l);
-  const faintSubs = hits.filter(i => i.faint_hits > 0);
-  if (faintSubs.length) s += ` For ${faintSubs.length === hits.length ? 'all of these' : joinList(faintSubs.map(i => esc(i.label)))}, some reads were only a ${faintWord(1)}.`;
-  return s + faintNoteClause(faintNotes);
+  if (inc.length) s += ` Inconclusive reads (a ${faintWord(1)}) came from ${byLevel(inc, 'faint_min_mg')}.`;
+  return s + untestedClause(l) + faintNoteClause(faintNotes);
 }
 function expirationSentence(l){
   if (!l.expirations || !l.expirations.length) return 'No expiration date has been recorded for this lot.';
@@ -978,20 +996,29 @@ function detectionSentence(l, faintNotes, hasTesterSummary){
   if (!parts.length) return hasTesterSummary ? '' : 'No xylazine detection tests recorded yet.' + faintNoteClause(faintNotes);
   return `Xylazine detection: ${parts.join('; ')}.` + faintNoteClause(faintNotes);
 }
+// The date on the test sheet; if none was recorded, the form submission date, marked as such.
+function testDateCell(s){
+  return s.date_is_submission ? `<span title="Test date not recorded; this is the form submission date">${s.date}*</span>` : s.date;
+}
 function openDrawer(key){
   const l = lots.find(x => (x.brand+'||'+x.lot) === key);
   if (!l) return;
   const subs = submissions.filter(s => (s.brand+'||'+s.lot) === key);
   const drawerTotalInterferenceRuns = Object.values(l.matrix).reduce((a,m)=>a+m.run,0);
   const interferentsHTML = l.interferents.length
-    ? `<div class="interferent-list">${l.interferents.map(i=>`<div class="irow"><span>${i.label}</span><span>false-positive-risk at ≥ ${i.min_mg_ml} mg/mL &middot; intensity as low as ${i.min_intensity ?? '—'} &middot; ${i.hits}/${i.run} replicates</span></div>`).join('')}</div>`
+    ? `<div class="interferent-list">${l.interferents.map(i=>{
+        const parts = [];
+        if (i.clear_hits) parts.push(`false positive at ≥ ${i.clear_min_mg} mg/mL (${i.clear_hits}/${i.run})`);
+        if (i.faint_hits) parts.push(`inconclusive at ${i.faint_min_mg} mg/mL (${i.faint_hits}/${i.run})`);
+        return `<div class="irow${i.clear_hits ? '' : ' inc'}"><span>${i.label}</span><span>${parts.join('<br>')}</span></div>`;
+      }).join('')}</div>`
     : drawerTotalInterferenceRuns > 0
       ? `<div class="chip clean">No cross-reactive interferent detected across ${drawerTotalInterferenceRuns} interference replicates${untestedLabels(l).length ? ' (not tested: ' + untestedLabels(l).join(', ') + ')' : ''}</div>`
       : `<div class="chip untested">Not tested yet &mdash; no interference replicates recorded for this lot</div>`;
   const keyAttr = esc(key);
   const subRows = subs.map(s => `
     <tr>
-      <td class="mono${s.post_exp ? ' post-exp' : ''}"${s.post_exp ? ` title="Tested after this submission's recorded expiration date (${esc(s.expiration)})"` : ''}>${s.timestamp.split(' ')[0]}${s.post_exp ? '<span class="post-exp-tag">post exp</span>' : ''}</td>
+      <td class="mono${s.post_exp ? ' post-exp' : ''}"${s.post_exp ? ` title="Tested after this submission's recorded expiration date (${esc(s.expiration)})"` : ''}>${testDateCell(s)}${s.post_exp ? '<span class="post-exp-tag">post exp</span>' : ''}</td>
       <td>${esc(s.tester)}</td>
       <td class="mono">${subTriCell(s.tp_2500_di)}</td>
       <td class="mono">${subTriCell(s.tp_2500_tap)}</td>
@@ -1027,7 +1054,7 @@ function openDrawer(key){
     <div class="drawer-photos">${photosLine}</div>
     <h3>Submissions for this lot</h3>
     <table class="drawer-sub-table">
-      <thead><tr><th>Date</th><th>Tester</th><th>2500 DI</th><th>2500 Tap</th><th>1000 DI</th><th>Photos</th></tr></thead>
+      <thead><tr><th>Tested</th><th>Tester</th><th>2500 DI</th><th>2500 Tap</th><th>1000 DI</th><th>Photos</th></tr></thead>
       <tbody>${subRows}</tbody>
     </table>
   `;
@@ -1154,8 +1181,9 @@ function heatStep(min_mg){
 function subInterferenceScore(l, code){
   const m = l.matrix[code];
   if (!m || !m.run) return null;
-  if (!m.hits) return Infinity;
-  return m.min_mg;
+  if (m.clear_hits) return m.clear_min_mg;
+  if (m.faint_hits) return 10 + m.faint_min_mg;  // inconclusive ranks below any false positive
+  return Infinity;
 }
 function sortByInterferenceStrength(list, code, dir){
   const arr = list.slice();
@@ -1194,10 +1222,14 @@ function renderMatrix(){
     const cells = SUBSTANCES.map(s => {
       const m = l.matrix[s.code];
       if (!m.run) return `<td class="cell"><div class="swatch" style="background:var(--heat-0); color:var(--ink-3)">n/a</div></td>`;
-      const step = heatStep(m.min_mg);
-      const label = m.hits ? `${m.hits}/${m.run}` : `0/${m.run}`;
-      const title = m.hits ? `${s.label}: flagged in ${m.hits} of ${m.run} replicates, lowest at ${m.min_mg} mg/mL (intensity as low as ${m.min_intensity ?? '—'})` : `${s.label}: no flagged reading in ${m.run} replicates`;
-      return `<td class="cell" title="${title}"><div class="swatch" style="background:var(--heat-${step}); color:${step>=3?'#fff':'var(--ink)'}">${label}</div></td>`;
+      const told = [];
+      if (m.clear_hits) told.push(`false positive in ${m.clear_hits} of ${m.run}, lowest at ${m.clear_min_mg} mg/mL`);
+      if (m.faint_hits) told.push(`inconclusive (faint line) in ${m.faint_hits} of ${m.run}, lowest at ${m.faint_min_mg} mg/mL`);
+      const title = `${s.label}: ${told.join('; ') || 'negative in all ' + m.run + ' replicates'}`;
+      if (!m.clear_hits && m.faint_hits) return `<td class="cell" title="${title}"><div class="swatch" style="background:var(--seg-inc); color:#1c1c1c">${m.faint_hits}/${m.run} faint</div></td>`;
+      const step = heatStep(m.clear_min_mg);
+      const faintTag = m.faint_hits ? `<div class="inc-tag">+${m.faint_hits} faint</div>` : '';
+      return `<td class="cell" title="${title}"><div class="swatch" style="background:var(--heat-${step}); color:${step>=3?'#fff':'var(--ink)'}">${m.clear_hits}/${m.run}</div>${faintTag}</td>`;
     }).join('');
     const rowKey = esc(l.brand + '||' + l.lot);
     return `<tr>
@@ -1216,10 +1248,11 @@ function renderMatrix(){
   });
   document.getElementById('matrixLegend').innerHTML = `
     <span><span class="lg-swatch" style="background:var(--heat-0)"></span>not tested</span>
-    <span><span class="lg-swatch" style="background:var(--heat-1)"></span>clean, or flagged only ≥ 2.0 mg/mL</span>
-    <span><span class="lg-swatch" style="background:var(--heat-2)"></span>flagged at 0.7 mg/mL</span>
-    <span><span class="lg-swatch" style="background:var(--heat-3)"></span>flagged at 0.2 mg/mL (most sensitive)</span>
-    <span style="margin-left:auto">cell reads flagged / replicates run &middot; &ldquo;flagged&rdquo; = read Positive or intensity ≤ 3 &middot; use ▲/▼ under a substance to sort lots by interference strength from it</span>`;
+    <span><span class="lg-swatch" style="background:var(--heat-1)"></span>negative, or false positive only at 2.0 mg/mL</span>
+    <span><span class="lg-swatch" style="background:var(--heat-2)"></span>false positive at 0.7 mg/mL</span>
+    <span><span class="lg-swatch" style="background:var(--heat-3)"></span>false positive at 0.2 mg/mL (most sensitive)</span>
+    <span><span class="lg-swatch" style="background:var(--seg-inc)"></span>${incWord('inconclusive')} (faint line, 1&ndash;3)</span>
+    <span style="margin-left:auto">cell reads false positives / replicates run &middot; false positive = no test line &middot; use ▲/▼ under a substance to sort lots by interference strength from it</span>`;
   document.getElementById('resultCount').textContent = matrixLots.length + ' of ' + lots.length + ' lots × ' + SUBSTANCES.length + ' substances';
   document.querySelectorAll('#matrixTable thead .sort-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1235,7 +1268,7 @@ function renderMatrix(){
 /* ---------- log view ---------- */
 let logSort = {key:'ts_sort', dir:'desc'};
 const logCols = [
-  {key:'ts_sort', label:'Date', render:s=>s.timestamp.split(' ')[0], cls:'mono'},
+  {key:'ts_sort', label:'Date tested', render:s=>testDateCell(s), cls:'mono'},
   {key:'tester', label:'Tester', render:s=>esc(s.tester)},
   {key:'brand', label:'Brand', render:s=>esc(s.brand)},
   {key:'lot', label:'Lot', render:s=>esc(s.lot), cls:'mono'},
@@ -1334,7 +1367,7 @@ function renderGlance(){
   const lowShare = low[0] / low[3];
   const faintPct = Math.round(100 * all.reduce((a,s) => a + s[1], 0) / run);
   const counts = {};
-  DATA.lots.forEach(l => l.interferents.forEach(i => counts[i.label] = (counts[i.label]||0) + 1));
+  DATA.lots.forEach(l => fpInterferents(l).forEach(i => counts[i.label] = (counts[i.label]||0) + 1));
   const top = Object.entries(counts).sort((a,b) => b[1]-a[1]).slice(0, 3).map(e => e[0]);
   let verdict, tone = 'warn';
   if (strong >= 0.9) { verdict = 'Works well.'; tone = 'good'; }

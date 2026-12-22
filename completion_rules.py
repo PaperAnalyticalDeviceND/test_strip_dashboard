@@ -75,7 +75,7 @@ STRIP_TYPES = {
             'KETA': 'Ketamine', 'LIDO': 'Lidocaine', 'METH': 'Methamphetamine', 'PREMETH': 'Promethazine',
             'ROMI': 'Romifidine', 'TIZA': 'Tizanidine',
         },
-        'hi_mg': 2.0, 'follow_up_mgs': [0.7, 0.2],
+        'hi_mg': 2.0, 'follow_up_mgs': [0.7, 0.2], 'low_positive_covers_hi': True,
     },
     'MTS': {
         'label': 'Medetomidine (MTS)',

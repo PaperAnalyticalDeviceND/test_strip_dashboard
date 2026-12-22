@@ -387,6 +387,9 @@ def evaluate_completion(strip_type, dash_lot):
         # not about the lot being "clean": a lot with a confirmed,
         # fully-characterized interference still counts as complete here.
         complete = hi_run > 0 and (hi_hits == 0 or has_follow_up)
+        if hi_run == 0 and rules.get('low_positive_covers_hi'):
+            # A positive at a lower concentration already shows the interference.
+            complete = med.get('hits', 0) > 0 or lo.get('hits', 0) > 0
         interference_results.append({
             'substance': sub, 'label': sub_labels.get(sub, sub), 'hi_run': hi_run, 'hi_hits': hi_hits,
             'needs_follow_up': hi_run > 0 and hi_hits > 0,

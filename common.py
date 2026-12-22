@@ -525,7 +525,7 @@ def build_photos_by_lot(records, photos_dir, hosted_dir, lotkey_fn):
                 seen_hashes_by_lot[k].add(page['sha'])
                 photos_by_lot.setdefault(k, []).append({
                     'h': page['h'], 'thumb': page['thumb'],
-                    'tester': r['name'], 'date': r['dt'].strftime('%Y-%m-%d'), 'kind': p['kind'],
+                    'tester': r['name'], 'date': (r.get('test_dt') or r['dt']).strftime('%Y-%m-%d'), 'kind': p['kind'],
                 })
     if missing:
         print(f'WARN: {len(missing)} photo(s) referenced in the sheet were not found in {photos_dir} or already hosted: {missing}', file=sys.stderr)
