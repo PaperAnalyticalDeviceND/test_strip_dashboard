@@ -150,6 +150,7 @@ def parse_result(cell):
 
     "Positive (test line intensity = 0)"        -> positive (no line), reads positive.
     "Faint test line (intensity = 1, 2, or 3)"  -> faint line, reads positive (inconclusive).
+    "Faint test line" typed without a number    -> the same.
     "Negative (intensity 4-10)"                 -> intensity 4, reads negative.
     "Negative" with no number                   -> clear negative.
     "Invalid"                                   -> invalid.
@@ -170,6 +171,8 @@ def parse_result(cell):
         if min_i == 0:
             return {'kind': 'positive', 'min_intensity': 0, 'reads_positive': True}
         return {'kind': 'intensity', 'min_intensity': min_i, 'reads_positive': min_i <= 3}
+    if low.startswith('faint'):
+        return {'kind': 'intensity', 'min_intensity': 1, 'reads_positive': True}
     if low.startswith('positive'):
         return {'kind': 'positive', 'min_intensity': 0, 'reads_positive': True}
     if low.startswith('negative'):
@@ -241,8 +244,6 @@ def parse_records(header, rows):
             'interference': interference,
             'notes': r[C['notes']],
         })
-    if _UNRECOGNIZED:
-        print('WARNING: result wording not recognized (those cells are ignored):', sorted(_UNRECOGNIZED))
     return records
 
 
@@ -417,6 +418,8 @@ def build_dashboard_data(records):
         'date_range': [min(dts).strftime('%b %-d, %Y'), max(dts).strftime('%b %-d, %Y')],
         'substances': [{'code': s, 'label': SUB_LABEL[s]} for s in SUBSTANCES],
     }
+    if _UNRECOGNIZED:
+        print('WARNING: result wording not recognized (those cells are ignored):', sorted(_UNRECOGNIZED))
     return {'dashboard_version': DASHBOARD_VERSION, 'overall': overall, 'lots': lot_out, 'submissions': sub_rows}
 
 
