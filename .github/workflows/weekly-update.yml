@@ -39,6 +39,8 @@ jobs:
   rebuild:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      UNRECOGNIZED_LOG: /tmp/unrecognized_wording.txt
 
     steps:
       - name: Checkout main (build tools + templates)
@@ -195,4 +197,20 @@ jobs:
           else
             git commit -m "weekly-update: rebuild $(date -u +%Y-%m-%dT%H:%MZ)"
             git push origin gh-pages
+          fi
+
+      # Last, so the dashboards still publish. Failing the run is what gets it noticed.
+      - name: Flag unrecognized wording in the response sheets
+        run: |
+          if [ -s "$UNRECOGNIZED_LOG" ]; then
+            {
+              echo "### Unrecognized wording in the response sheets"
+              echo "These cells were not read as intended. Correct them in the sheet, then rebuild."
+              echo '```'
+              cat "$UNRECOGNIZED_LOG"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            cat "$UNRECOGNIZED_LOG"
+            echo "::error title=Unrecognized sheet wording::$(wc -l < "$UNRECOGNIZED_LOG") cell(s) were not understood. The build finished; see the list in this step."
+            exit 1
           fi

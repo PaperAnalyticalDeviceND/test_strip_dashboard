@@ -91,6 +91,35 @@ def excel_serial_to_dt(s):
         return None
 
 
+class SheetRow(list):
+    """A data row that remembers its row number in the sheet (rows with an empty first cell are dropped)."""
+    number = None
+
+
+def cell_ref(col_index, row_number):
+    """0-indexed column + sheet row number -> a cell name such as 'DM3'."""
+    letters, n = '', col_index + 1
+    while n:
+        n, rem = divmod(n - 1, 26)
+        letters = chr(65 + rem) + letters
+    return f'{letters}{row_number}'
+
+
+def report_unrecognized(label, problems):
+    """Flag cells the build could not understand. problems: (cell, lot, typed text) tuples.
+
+    Each becomes a warning annotation on the workflow run, and is appended to the file named by
+    UNRECOGNIZED_LOG; the workflow's last step fails the run when that file is not empty."""
+    log = os.environ.get('UNRECOGNIZED_LOG')
+    for cell, lot, text in problems:
+        # the text is free-form input: repr() keeps it on one line, so it cannot start a workflow command
+        msg = f'{label} response sheet, cell {cell} (lot {str(lot)[:30]!r}): unrecognized wording {str(text)[:60]!r}'
+        print('::warning title=Unrecognized sheet wording::' + msg.replace('%', '%25'))
+        if log:
+            with open(log, 'a', encoding='utf-8') as fh:
+                fh.write(msg + '\n')
+
+
 def parse_xlsx_sheet(xlsx_path, sheet_file='xl/worksheets/sheet1.xml'):
     """Return (header_row, data_rows) as lists of cell strings, 0-indexed.
 
@@ -155,7 +184,9 @@ def parse_xlsx_sheet(xlsx_path, sheet_file='xl/worksheets/sheet1.xml'):
         if rows[r].get(1) in (None, ''):
             r += 1
             continue
-        data_rows.append([clean(rows[r].get(i)) for i in range(1, max_col + 1)])
+        data_row = SheetRow(clean(rows[r].get(i)) for i in range(1, max_col + 1))
+        data_row.number = r
+        data_rows.append(data_row)
         r += 1
     return header, data_rows
 
@@ -308,12 +339,32 @@ def strip_jpeg_metadata(path):
         f.write(out)
 
 
+def _is_heif(path):
+    with open(path, 'rb') as fh:
+        head = fh.read(12)
+    return head[4:8] == b'ftyp' and head[8:12] in (b'heic', b'heix', b'heim', b'heis', b'hevc', b'hevx', b'mif1', b'msf1')
+
+
+def _register_heif():
+    """Teach Pillow to open HEIC files. False if pillow-heif is not installed."""
+    try:
+        from pillow_heif import register_heif_opener
+    except ImportError:
+        return False
+    register_heif_opener()
+    return True
+
+
 def process_photo(raw_path, out_jpg_path, max_dim=480, quality=45):
     """Convert/resize a downloaded photo (HEIC/JPEG/PNG/...) to a small JPEG
     and return its base64 string. Raises on failure — the caller should
     decide whether a single bad photo should abort the whole build."""
     if shutil.which('sips'):
         return _process_photo_sips(raw_path, out_jpg_path, max_dim, quality)
+    # The build server's ImageMagick/libheif cannot decode some iPhone HEIC files; pillow-heif
+    # ships its own, newer decoder.
+    if _is_heif(raw_path) and _register_heif():
+        return _process_photo_pillow(raw_path, out_jpg_path, max_dim, quality)
     if shutil.which('magick') or shutil.which('convert'):
         return _process_photo_imagemagick(raw_path, out_jpg_path, max_dim, quality)
     return _process_photo_pillow(raw_path, out_jpg_path, max_dim, quality)

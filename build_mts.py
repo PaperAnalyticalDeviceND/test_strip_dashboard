@@ -39,6 +39,7 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (
+    cell_ref, report_unrecognized,
     parse_xlsx_sheet, excel_serial_to_dt, fix_numeric_id, split_claude_notes,
     build_photos_by_lot, inject_into_template,
     reconcile_photo_counts, DASHBOARD_VERSION, HOSTED_PHOTO_SUBDIR,
@@ -457,6 +458,21 @@ def build_dashboard_data(records, published=()):
     return {'dashboard_version': DASHBOARD_VERSION, 'overall': overall, 'lots': lot_out, 'submissions': sub_rows}
 
 
+def unrecognized_cells(header, rows):
+    """Every result cell the build cannot understand, as (cell, lot, text)."""
+    C = find_columns(header)
+    result_cols = [c for cols in C['tp'].values() for c in cols] + C['tn'] \
+        + [c for by_sub in C['interf'].values() for c in by_sub.values()]
+    out = []
+    for row in rows:
+        r = list(row) + [''] * (len(header) - len(row))
+        if not r[C['brand']].strip() or not r[C['lot']].strip() or excel_serial_to_dt(r[C['ts']]) is None:
+            continue
+        out += [(cell_ref(c, row.number), r[C['lot']], r[c]) for c in sorted(result_cols)
+                if (parse_result(r[c]) or {}).get('kind') == 'unrecognized']
+    return out
+
+
 def main():
     if len(sys.argv) not in (4, 5):
         print(__doc__)
@@ -470,8 +486,7 @@ def main():
     print(f'parsed {len(records)} records')
     C = find_columns(header)
     print('photo columns (must match --photo-column in the workflow):', [C['photos_packaging'], C['photos_500'], C['photos_1000'], C['photos_interf']])
-    if _UNRECOGNIZED:
-        print('WARNING: result cell wordings the parser did not recognize (ignored):', sorted(_UNRECOGNIZED))
+    report_unrecognized('Medetomidine', unrecognized_cells(header, rows))
 
     dashboard_data = build_dashboard_data(records, load_published())
     photos_by_lot = build_photos_by_lot(records, photos_dir, hosted_dir, lotkey)

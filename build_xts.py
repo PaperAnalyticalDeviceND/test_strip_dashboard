@@ -46,7 +46,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (
     parse_xlsx_sheet, excel_serial_to_dt, fix_numeric_id, split_claude_notes,
     build_photos_by_lot, inject_into_template,
-    reconcile_photo_counts, DASHBOARD_VERSION, HOSTED_PHOTO_SUBDIR,
+    reconcile_photo_counts, DASHBOARD_VERSION, HOSTED_PHOTO_SUBDIR, cell_ref, report_unrecognized,
 )
 
 # Panel order follows the form. The code for promethazine stays PREMETH (the page template and
@@ -215,7 +215,7 @@ def parse_test_date(cell):
         try:
             dt = datetime.strptime(text, '%m/%d/%Y')
         except ValueError:
-            print(f'WARNING: "Date tested" not readable, using the submission date instead: {text!r}')
+            return None
     return dt
 
 
@@ -245,6 +245,23 @@ def parse_records(header, rows):
             'notes': r[C['notes']],
         })
     return records
+
+
+def unrecognized_cells(header, rows):
+    """Every result or test-date cell the build cannot understand, as (cell, lot, text)."""
+    C = find_columns(header)
+    result_cols = [c for cols in C['tp'].values() for c in cols] + C['tn'] \
+        + [c for by_sub in C['interf'].values() for c in by_sub.values()]
+    out = []
+    for row in rows:
+        r = list(row) + [''] * (len(header) - len(row))
+        if not r[C['brand']].strip() or not r[C['lot']].strip() or excel_serial_to_dt(r[C['ts']]) is None:
+            continue
+        bad = [c for c in result_cols if (parse_result(r[c]) or {}).get('kind') == 'unrecognized']
+        if C['tested'] is not None and r[C['tested']].strip() and parse_test_date(r[C['tested']]) is None:
+            bad.append(C['tested'])
+        out += [(cell_ref(c, row.number), r[C['lot']], r[c]) for c in sorted(bad)]
+    return out
 
 
 def build_dashboard_data(records):
@@ -418,8 +435,6 @@ def build_dashboard_data(records):
         'date_range': [min(dts).strftime('%b %-d, %Y'), max(dts).strftime('%b %-d, %Y')],
         'substances': [{'code': s, 'label': SUB_LABEL[s]} for s in SUBSTANCES],
     }
-    if _UNRECOGNIZED:
-        print('WARNING: result wording not recognized (those cells are ignored):', sorted(_UNRECOGNIZED))
     return {'dashboard_version': DASHBOARD_VERSION, 'overall': overall, 'lots': lot_out, 'submissions': sub_rows}
 
 
@@ -434,6 +449,7 @@ def main():
     header, rows = parse_xlsx_sheet(xlsx_path)
     records = parse_records(header, rows)
     print(f'parsed {len(records)} records')
+    report_unrecognized('Xylazine', unrecognized_cells(header, rows))
 
     dashboard_data = build_dashboard_data(records)
     photos_by_lot = build_photos_by_lot(records, photos_dir, hosted_dir, lotkey)

@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (
     parse_xlsx_sheet, excel_serial_to_dt, fix_numeric_id, split_claude_notes, is_carfentanil_strip,
     build_photos_by_lot, inject_into_template,
-    reconcile_photo_counts, DASHBOARD_VERSION, HOSTED_PHOTO_SUBDIR,
+    reconcile_photo_counts, DASHBOARD_VERSION, HOSTED_PHOTO_SUBDIR, cell_ref, report_unrecognized,
 )
 
 SUBSTANCES = ['DIPHEN', 'PROC', 'LIDO', 'LEVAM', 'MDONE', 'METH', 'MDMA']
@@ -80,6 +80,21 @@ def parse_records(header, rows):
             'interference': interference,
         })
     return records
+
+
+# The form's answers. Results are matched exactly, so anything else would count as "not positive".
+KNOWN_RESULTS = {'', 'Did not run this', 'Positive', 'Negative', 'Invalid', 'Not sure'}
+
+
+def unrecognized_cells(header, rows):
+    """Every result cell holding something other than a form answer, as (cell, lot, text)."""
+    result_cols = sorted([*range(*COL['fen']), *range(*COL['wat']), *HI, *MED, *LO])
+    out = []
+    for r in rows:
+        if not r[COL['brand']].strip() or not r[COL['lot']].strip() or excel_serial_to_dt(r[COL['ts']]) is None:
+            continue
+        out += [(cell_ref(c, r.number), r[COL['lot']], r[c]) for c in result_cols if r[c] not in KNOWN_RESULTS]
+    return out
 
 
 def build_dashboard_data(records):
@@ -231,6 +246,7 @@ def main():
     header, rows = parse_xlsx_sheet(xlsx_path)
     records = parse_records(header, rows)
     print(f'parsed {len(records)} records')
+    report_unrecognized('Fentanyl', unrecognized_cells(header, rows))
 
     dashboard_data = build_dashboard_data(records)
     photos_by_lot = build_photos_by_lot(records, photos_dir, hosted_dir, lotkey)
