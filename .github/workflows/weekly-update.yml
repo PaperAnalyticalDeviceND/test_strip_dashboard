@@ -54,10 +54,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r scripts/gha/requirements.txt
 
-      - name: Install ImageMagick (fallback photo processor for common.py)
+      - name: Install ImageMagick and poppler (photo and PDF processing for common.py)
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick
+          sudo apt-get install -y imagemagick poppler-utils
 
       - name: Fetch the published site (to reuse photos that are already hosted)
         run: |

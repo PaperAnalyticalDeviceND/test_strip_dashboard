@@ -15,6 +15,7 @@ import shutil
 import struct
 import sys
 import subprocess
+import tempfile
 import zipfile
 from collections import defaultdict
 from datetime import datetime, timedelta
@@ -333,9 +334,9 @@ def _process_photo_sips(raw_path, out_jpg_path, max_dim, quality):
 
 def _process_photo_imagemagick(raw_path, out_jpg_path, max_dim, quality):
     exe = 'magick' if shutil.which('magick') else 'convert'
-    cmd = [exe, raw_path, '-auto-orient', '-strip', '-resize', f'{max_dim}x{max_dim}>', '-quality', str(quality), out_jpg_path]
+    cmd = [exe, raw_path + '[0]', '-auto-orient', '-strip', '-resize', f'{max_dim}x{max_dim}>', '-quality', str(quality), out_jpg_path]
     r = subprocess.run(cmd, capture_output=True, text=True)
-    if r.returncode != 0:
+    if r.returncode != 0 or not os.path.exists(out_jpg_path):
         raise RuntimeError(f'{exe} failed on {raw_path}: {r.stderr[:300]}')
     strip_jpeg_metadata(out_jpg_path)
     with open(out_jpg_path, 'rb') as f:
@@ -407,16 +408,53 @@ def hosted_photo_name(drive_id):
     return hashlib.sha256(drive_id.encode('utf-8')).hexdigest()[:24] + '.jpg'
 
 
-def prepare_photo(drive_id, raw_dir, hosted_dir):
-    """Make sure the hosted copy of a photo exists and return what the page needs.
+# Testers sometimes upload a PDF (a scan or several photos in one file) instead of an image. Each page
+# becomes its own gallery photo. The page cap is only a guard against an unexpectedly huge upload.
+PDF_MAX_PAGES = 10
+PDF_RENDER_DPI = 150
 
-    Returns {'h': <hosted file name>, 'thumb': <base64 thumbnail>, 'sha': <hash of
-    the hosted file>}, or None if the photo is neither already hosted nor present
-    in raw_dir. Raises if the original is present but cannot be processed.
+
+def _is_pdf(path):
+    with open(path, 'rb') as fh:
+        return fh.read(5) == b'%PDF-'
+
+
+def _render_pdf_pages(pdf_path, out_dir):
+    """Rasterize a PDF with pdftoppm (poppler-utils); returns the page image paths in page order."""
+    r = subprocess.run(
+        ['pdftoppm', '-jpeg', '-r', str(PDF_RENDER_DPI), '-l', str(PDF_MAX_PAGES), pdf_path, os.path.join(out_dir, 'page')],
+        capture_output=True, text=True,
+    )
+    pages = sorted((f for f in os.listdir(out_dir) if re.fullmatch(r'page-\d+\.jpg', f)),
+                   key=lambda f: int(f[5:-4]))
+    if r.returncode != 0 or not pages:
+        raise RuntimeError(f'pdftoppm failed on {pdf_path}: {r.stderr[:300]}')
+    return [os.path.join(out_dir, f) for f in pages]
+
+
+def _write_hosted(source_path, hosted_path):
+    tmp = hosted_path + '.part.jpg'
+    try:
+        process_photo(source_path, tmp, HOSTED_PHOTO_DIM, HOSTED_PHOTO_QUALITY)
+        os.replace(tmp, hosted_path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def prepare_photo(drive_id, raw_dir, hosted_dir):
+    """Make sure the hosted copy of an upload exists and return what the page needs.
+
+    Returns a list with one {'h': <hosted file name>, 'thumb': <base64 thumbnail>, 'sha': <hash of
+    the hosted file>} per photo (one for an image; one per page for a PDF), or None if the upload is
+    neither already hosted nor present in raw_dir. Raises if the original is present but cannot be
+    processed.
 
     If the hosted file already exists the original is not needed at all; the
-    thumbnail is made from the hosted file."""
+    thumbnail is made from the hosted file. Further PDF pages are named <name>-p2.jpg, -p3.jpg, ...;
+    page 1 is written last, so its presence means every page was written."""
     name = hosted_photo_name(drive_id)
+    stem = name[:-len('.jpg')]
     hosted_path = os.path.join(hosted_dir, name)
     if not os.path.exists(hosted_path):
         raw = next((f for f in sorted(os.listdir(raw_dir)) if f.startswith(drive_id + '.')), None) \
@@ -424,22 +462,30 @@ def prepare_photo(drive_id, raw_dir, hosted_dir):
         if raw is None:
             return None
         os.makedirs(hosted_dir, exist_ok=True)
-        tmp = hosted_path + '.part.jpg'
+        raw_path = os.path.join(raw_dir, raw)
+        if _is_pdf(raw_path):
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                pages = _render_pdf_pages(raw_path, tmp_dir)
+                for n in range(len(pages), 0, -1):
+                    target = hosted_path if n == 1 else os.path.join(hosted_dir, f'{stem}-p{n}.jpg')
+                    _write_hosted(pages[n - 1], target)
+        else:
+            _write_hosted(raw_path, hosted_path)
+    extra = sorted((f for f in os.listdir(hosted_dir) if re.fullmatch(re.escape(stem) + r'-p\d+\.jpg', f)),
+                   key=lambda f: int(f[len(stem) + 2:-4]))
+    out = []
+    for n in [name] + extra:
+        path = os.path.join(hosted_dir, n)
+        with open(path, 'rb') as fh:
+            sha = hashlib.sha256(fh.read()).hexdigest()
+        tmp_thumb = path + '.thumb.jpg'
         try:
-            process_photo(os.path.join(raw_dir, raw), tmp, HOSTED_PHOTO_DIM, HOSTED_PHOTO_QUALITY)
-            os.replace(tmp, hosted_path)
+            thumb = process_photo(path, tmp_thumb, THUMB_DIM, THUMB_QUALITY)
         finally:
-            if os.path.exists(tmp):
-                os.remove(tmp)
-    with open(hosted_path, 'rb') as fh:
-        sha = hashlib.sha256(fh.read()).hexdigest()
-    tmp_thumb = hosted_path + '.thumb.jpg'
-    try:
-        thumb = process_photo(hosted_path, tmp_thumb, THUMB_DIM, THUMB_QUALITY)
-    finally:
-        if os.path.exists(tmp_thumb):
-            os.remove(tmp_thumb)
-    return {'h': name, 'thumb': thumb, 'sha': sha}
+            if os.path.exists(tmp_thumb):
+                os.remove(tmp_thumb)
+        out.append({'h': n, 'thumb': thumb, 'sha': sha})
+    return out
 
 
 def build_photos_by_lot(records, photos_dir, hosted_dir, lotkey_fn):
@@ -472,14 +518,15 @@ def build_photos_by_lot(records, photos_dir, hosted_dir, lotkey_fn):
                 attempted -= 1
                 missing.append(fid)
                 continue
-            if prepared['sha'] in seen_hashes_by_lot[k]:
-                skipped_dupes += 1
-                continue
-            seen_hashes_by_lot[k].add(prepared['sha'])
-            photos_by_lot.setdefault(k, []).append({
-                'h': prepared['h'], 'thumb': prepared['thumb'],
-                'tester': r['name'], 'date': r['dt'].strftime('%Y-%m-%d'), 'kind': p['kind'],
-            })
+            for page in prepared:
+                if page['sha'] in seen_hashes_by_lot[k]:
+                    skipped_dupes += 1
+                    continue
+                seen_hashes_by_lot[k].add(page['sha'])
+                photos_by_lot.setdefault(k, []).append({
+                    'h': page['h'], 'thumb': page['thumb'],
+                    'tester': r['name'], 'date': r['dt'].strftime('%Y-%m-%d'), 'kind': p['kind'],
+                })
     if missing:
         print(f'WARN: {len(missing)} photo(s) referenced in the sheet were not found in {photos_dir} or already hosted: {missing}', file=sys.stderr)
     if skipped_dupes:
