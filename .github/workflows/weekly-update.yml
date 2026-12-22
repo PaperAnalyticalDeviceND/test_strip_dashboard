@@ -200,17 +200,17 @@ jobs:
           fi
 
       # Last, so the dashboards still publish. Failing the run is what gets it noticed.
-      - name: Flag unrecognized wording in the response sheets
+      - name: Flag unrecognized or contradicting entries in the response sheets
         run: |
           if [ -s "$UNRECOGNIZED_LOG" ]; then
             {
-              echo "### Unrecognized wording in the response sheets"
-              echo "These cells were not read as intended. Correct them in the sheet, then rebuild."
+              echo "### Response sheet entries to check"
+              echo "Unrecognized wording or contradicting answers. Correct them in the sheet, then rebuild."
               echo '```'
               cat "$UNRECOGNIZED_LOG"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
             cat "$UNRECOGNIZED_LOG"
-            echo "::error title=Unrecognized sheet wording::$(wc -l < "$UNRECOGNIZED_LOG") cell(s) were not understood. The build finished; see the list in this step."
+            echo "::error title=Response sheet entries to check::$(wc -l < "$UNRECOGNIZED_LOG") cell(s) need attention. The build finished; see the list in this step."
             exit 1
           fi

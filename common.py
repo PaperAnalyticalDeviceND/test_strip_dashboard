@@ -105,19 +105,56 @@ def cell_ref(col_index, row_number):
     return f'{letters}{row_number}'
 
 
-def report_unrecognized(label, problems):
-    """Flag cells the build could not understand. problems: (cell, lot, typed text) tuples.
-
-    Each becomes a warning annotation on the workflow run, and is appended to the file named by
-    UNRECOGNIZED_LOG; the workflow's last step fails the run when that file is not empty."""
+def _flag(title, msg):
+    """One warning annotation on the workflow run, also appended to the file named by UNRECOGNIZED_LOG;
+    the workflow's last step fails the run when that file is not empty."""
+    print(f'::warning title={title}::' + msg.replace('%', '%25'))
     log = os.environ.get('UNRECOGNIZED_LOG')
+    if log:
+        with open(log, 'a', encoding='utf-8') as fh:
+            fh.write(msg + '\n')
+
+
+def report_unrecognized(label, problems):
+    """Flag cells the build could not understand. problems: (cell, lot, typed text) tuples."""
     for cell, lot, text in problems:
         # the text is free-form input: repr() keeps it on one line, so it cannot start a workflow command
-        msg = f'{label} response sheet, cell {cell} (lot {str(lot)[:30]!r}): unrecognized wording {str(text)[:60]!r}'
-        print('::warning title=Unrecognized sheet wording::' + msg.replace('%', '%25'))
-        if log:
-            with open(log, 'a', encoding='utf-8') as fh:
-                fh.write(msg + '\n')
+        _flag('Unrecognized sheet wording',
+              f'{label} response sheet, cell {cell} (lot {str(lot)[:30]!r}): unrecognized wording {str(text)[:60]!r}')
+
+
+def contradictory_cells(row, row_number, level_cols, parse):
+    """Interference answers for one substance that cannot both be right, as (cell, explanation).
+
+    level_cols: [(mg/mL, column index)], highest concentration first. parse: the builder's result parser.
+    Flagged: a follow-up reading "Negative at 2.0 mg/mL" when the 2.0 cell is not a negative; and a clear
+    positive (no test line) at a concentration below one that reads negative. A blank or "did not test"
+    cell is simply not tested and is never flagged by itself."""
+    results = [(mg, c, str(row[c]).strip()) for mg, c in level_cols]
+    parsed = [parse(text) for _, _, text in results]
+    top_mg, top_col, top_text = results[0]
+    out = []
+    for i in range(1, len(results)):
+        mg, col, text = results[i]
+        if text.lower().startswith('negative at'):
+            if not (parsed[0] and parsed[0]['reads_positive'] is False):
+                out.append((cell_ref(col, row_number),
+                            f'says {text[:40]!r}, but the {top_mg} mg/mL cell {cell_ref(top_col, row_number)} '
+                            f'is {top_text[:60]!r}'))
+        elif parsed[i] and parsed[i]['kind'] == 'positive':
+            for j in range(i):
+                if parsed[j] and parsed[j]['reads_positive'] is False:
+                    out.append((cell_ref(col, row_number),
+                                f'is positive at {mg} mg/mL, but the higher {results[j][0]} mg/mL cell '
+                                f'{cell_ref(results[j][1], row_number)} is negative'))
+                    break
+    return out
+
+
+def report_contradictions(label, problems):
+    """problems: (cell, lot, explanation) tuples from contradictory_cells()."""
+    for cell, lot, why in problems:
+        _flag('Contradicting sheet entries', f'{label} response sheet, cell {cell} (lot {str(lot)[:30]!r}) {why}')
 
 
 def parse_xlsx_sheet(xlsx_path, sheet_file='xl/worksheets/sheet1.xml'):

@@ -39,7 +39,7 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (
-    cell_ref, report_unrecognized,
+    cell_ref, report_unrecognized, contradictory_cells, report_contradictions,
     parse_xlsx_sheet, excel_serial_to_dt, fix_numeric_id, split_claude_notes,
     build_photos_by_lot, inject_into_template,
     reconcile_photo_counts, DASHBOARD_VERSION, HOSTED_PHOTO_SUBDIR,
@@ -145,7 +145,7 @@ def parse_result(cell):
     """
     v = (cell or '').strip()
     low = v.lower()
-    if v == '' or low.startswith('did not run'):
+    if v == '' or low.startswith('did not') or low.startswith('negative at'):
         return None
     if low.startswith('invalid'):
         return {'kind': 'invalid', 'min_intensity': None, 'reads_positive': None}
@@ -458,6 +458,20 @@ def build_dashboard_data(records, published=()):
     return {'dashboard_version': DASHBOARD_VERSION, 'overall': overall, 'lots': lot_out, 'submissions': sub_rows}
 
 
+def contradictions(header, rows):
+    """Interference answers within one row that cannot both be right, as (cell, lot, explanation)."""
+    C = find_columns(header)
+    out = []
+    for row in rows:
+        r = list(row) + [''] * (len(header) - len(row))
+        if not r[C['brand']].strip() or not r[C['lot']].strip() or excel_serial_to_dt(r[C['ts']]) is None:
+            continue
+        for sub in SUBSTANCES:
+            cols = [(LEVEL_MG[level], C['interf'][level][sub]) for level in ('HI', 'LO')]
+            out += [(cell, r[C['lot']], why) for cell, why in contradictory_cells(r, row.number, cols, parse_result)]
+    return out
+
+
 def unrecognized_cells(header, rows):
     """Every result cell the build cannot understand, as (cell, lot, text)."""
     C = find_columns(header)
@@ -487,6 +501,7 @@ def main():
     C = find_columns(header)
     print('photo columns (must match --photo-column in the workflow):', [C['photos_packaging'], C['photos_500'], C['photos_1000'], C['photos_interf']])
     report_unrecognized('Medetomidine', unrecognized_cells(header, rows))
+    report_contradictions('Medetomidine', contradictions(header, rows))
 
     dashboard_data = build_dashboard_data(records, load_published())
     photos_by_lot = build_photos_by_lot(records, photos_dir, hosted_dir, lotkey)

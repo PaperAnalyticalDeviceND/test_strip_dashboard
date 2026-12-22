@@ -767,6 +767,18 @@ function incInterferents(l){
   return l.interferents.filter(i => i.faint_hits > 0 && (!i.clear_hits || i.faint_min_mg < i.clear_min_mg))
     .sort((a,b) => a.faint_min_mg - b.faint_min_mg);
 }
+// Lower concentrations that should have been run after a positive or faint strip but have no result.
+function followUpNotTested(l, code){
+  const b = l.matrix[code].by_level;
+  if (b.LO.run) return '';
+  if (!b.MED.run) return b.HI.hits ? '0.7 or 0.2' : '';
+  return b.MED.hits ? '0.2' : '';
+}
+function followUpClause(l){
+  const byLevel = {};
+  SUBSTANCES.forEach(s => { const at = followUpNotTested(l, s.code); if (at) (byLevel[at] = byLevel[at] || []).push(esc(s.label)); });
+  return Object.keys(byLevel).map(at => ` Not tested at ${at} mg/mL: ${joinList(byLevel[at])}.`).join('');
+}
 function lotCardHTML(l, sortMode){
   const totalInterferenceRuns = Object.values(l.matrix).reduce((a,m)=>a+m.run,0);
   const chips = l.interferents.length
@@ -932,14 +944,15 @@ function interferenceSentence(l, faintNotes){
   let s;
   if (low.length) {
     s = `Below 2 mg/mL, false positives came from ${byLevel(low, 'clear_min_mg')}.`;
-    if (high.length) s += ` ${high.length <= 4 ? highNames : high.length + ' more substances'} caused false positives only at 2 mg/mL.`;
+    const only = high.some(i => followUpNotTested(l, i.substance)) ? '' : 'only ';  // "only" needs the lower levels tested
+    if (high.length) s += ` ${high.length <= 4 ? highNames : high.length + ' more substances'} caused false positives ${only}at 2 mg/mL.`;
   } else if (high.length) {
     s = `No interferent caused a false positive below 2 mg/mL; ${highNames} did at 2 mg/mL.`;
   } else {
     s = 'No tested interferent caused a clear false positive.';
   }
   if (inc.length) s += ` Inconclusive reads (a ${faintWord(1)}) came from ${byLevel(inc, 'faint_min_mg')}.`;
-  return s + untestedClause(l) + faintNoteClause(faintNotes);
+  return s + followUpClause(l) + untestedClause(l) + faintNoteClause(faintNotes);
 }
 function expirationSentence(l){
   if (!l.expirations || !l.expirations.length) return 'No expiration date has been recorded for this lot.';
@@ -1010,6 +1023,7 @@ function openDrawer(key){
         const parts = [];
         if (i.clear_hits) parts.push(`false positive at ≥ ${i.clear_min_mg} mg/mL (${i.clear_hits}/${i.run})`);
         if (i.faint_hits) parts.push(`inconclusive at ${i.faint_min_mg} mg/mL (${i.faint_hits}/${i.run})`);
+        if (followUpNotTested(l, i.substance)) parts.push(`not tested at ${followUpNotTested(l, i.substance)} mg/mL`);
         return `<div class="irow${i.clear_hits ? '' : ' inc'}"><span>${i.label}</span><span>${parts.join('<br>')}</span></div>`;
       }).join('')}</div>`
     : drawerTotalInterferenceRuns > 0
@@ -1225,6 +1239,7 @@ function renderMatrix(){
       const told = [];
       if (m.clear_hits) told.push(`false positive in ${m.clear_hits} of ${m.run}, lowest at ${m.clear_min_mg} mg/mL`);
       if (m.faint_hits) told.push(`inconclusive (faint line) in ${m.faint_hits} of ${m.run}, lowest at ${m.faint_min_mg} mg/mL`);
+      if (followUpNotTested(l, s.code)) told.push(`not tested at ${followUpNotTested(l, s.code)} mg/mL`);
       const title = `${s.label}: ${told.join('; ') || 'negative in all ' + m.run + ' replicates'}`;
       if (!m.clear_hits && m.faint_hits) return `<td class="cell" title="${title}"><div class="swatch" style="background:var(--seg-inc); color:#1c1c1c">${m.faint_hits}/${m.run} faint</div></td>`;
       const step = heatStep(m.clear_min_mg);

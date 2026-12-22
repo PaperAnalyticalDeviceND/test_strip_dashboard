@@ -30,6 +30,7 @@ from common import (
     parse_xlsx_sheet, excel_serial_to_dt, fix_numeric_id, split_claude_notes, is_carfentanil_strip,
     build_photos_by_lot, inject_into_template,
     reconcile_photo_counts, DASHBOARD_VERSION, HOSTED_PHOTO_SUBDIR, cell_ref, report_unrecognized,
+    contradictory_cells, report_contradictions,
 )
 
 SUBSTANCES = ['DIPHEN', 'PROC', 'LIDO', 'LEVAM', 'MDONE', 'METH', 'MDMA']
@@ -83,7 +84,8 @@ def parse_records(header, rows):
 
 
 # The form's answers. Results are matched exactly, so anything else would count as "not positive".
-KNOWN_RESULTS = {'', 'Did not run this', 'Positive', 'Negative', 'Invalid', 'Not sure'}
+NOT_RUN = ('', 'Did not run this', 'Did not test')  # a missing entry is "did not test"
+KNOWN_RESULTS = {*NOT_RUN, 'Positive', 'Negative', 'Invalid', 'Not sure'}
 
 
 def unrecognized_cells(header, rows):
@@ -94,6 +96,23 @@ def unrecognized_cells(header, rows):
         if not r[COL['brand']].strip() or not r[COL['lot']].strip() or excel_serial_to_dt(r[COL['ts']]) is None:
             continue
         out += [(cell_ref(c, r.number), r[COL['lot']], r[c]) for c in result_cols if r[c] not in KNOWN_RESULTS]
+    return out
+
+
+def parse_answer(v):
+    return {'Positive': {'kind': 'positive', 'reads_positive': True},
+            'Negative': {'kind': 'negative', 'reads_positive': False}}.get(v.strip())
+
+
+def contradictions(header, rows):
+    """Interference answers within one row that cannot both be right, as (cell, lot, explanation)."""
+    out = []
+    for r in rows:
+        if not r[COL['brand']].strip() or not r[COL['lot']].strip() or excel_serial_to_dt(r[COL['ts']]) is None:
+            continue
+        for i in range(len(SUBSTANCES)):
+            cols = [(LEVEL_MG['HI'], HI[i]), (LEVEL_MG['MED'], MED[i]), (LEVEL_MG['LO'], LO[i])]
+            out += [(cell, r[COL['lot']], why) for cell, why in contradictory_cells(r, r.number, cols, parse_answer)]
     return out
 
 
@@ -121,7 +140,7 @@ def build_dashboard_data(records):
 
         fen_run = fen_pos = fen_unsure = 0
         for v in r['fen']:
-            if v in ('', 'Did not run this'):
+            if v in NOT_RUN:
                 continue
             fen_run += 1
             if v == 'Positive':
@@ -130,7 +149,7 @@ def build_dashboard_data(records):
                 fen_unsure += 1
         wat_run = wat_tn = wat_fp = 0
         for v in r['wat']:
-            if v in ('', 'Did not run this'):
+            if v in NOT_RUN:
                 continue
             wat_run += 1
             if v == 'Negative':
@@ -148,7 +167,7 @@ def build_dashboard_data(records):
         for sub in SUBSTANCES:
             for level in ('HI', 'MED', 'LO'):
                 v = r['interference'][sub][level]
-                if v in ('', None, 'Did not run this'):
+                if v is None or v in NOT_RUN:
                     continue
                 st = L['sub_stats'][sub]
                 st['run'] += 1
@@ -247,6 +266,7 @@ def main():
     records = parse_records(header, rows)
     print(f'parsed {len(records)} records')
     report_unrecognized('Fentanyl', unrecognized_cells(header, rows))
+    report_contradictions('Fentanyl', contradictions(header, rows))
 
     dashboard_data = build_dashboard_data(records)
     photos_by_lot = build_photos_by_lot(records, photos_dir, hosted_dir, lotkey)

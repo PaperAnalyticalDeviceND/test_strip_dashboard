@@ -46,7 +46,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (
     parse_xlsx_sheet, excel_serial_to_dt, fix_numeric_id, split_claude_notes,
     build_photos_by_lot, inject_into_template,
-    reconcile_photo_counts, DASHBOARD_VERSION, HOSTED_PHOTO_SUBDIR, cell_ref, report_unrecognized,
+    reconcile_photo_counts, DASHBOARD_VERSION, HOSTED_PHOTO_SUBDIR, cell_ref, report_unrecognized, contradictory_cells, report_contradictions,
 )
 
 # Panel order follows the form. The code for promethazine stays PREMETH (the page template and
@@ -245,6 +245,20 @@ def parse_records(header, rows):
             'notes': r[C['notes']],
         })
     return records
+
+
+def contradictions(header, rows):
+    """Interference answers within one row that cannot both be right, as (cell, lot, explanation)."""
+    C = find_columns(header)
+    out = []
+    for row in rows:
+        r = list(row) + [''] * (len(header) - len(row))
+        if not r[C['brand']].strip() or not r[C['lot']].strip() or excel_serial_to_dt(r[C['ts']]) is None:
+            continue
+        for sub in SUBSTANCES:
+            cols = [(LEVEL_MG[level], C['interf'][level][sub]) for level in ('HI', 'MED', 'LO')]
+            out += [(cell, r[C['lot']], why) for cell, why in contradictory_cells(r, row.number, cols, parse_result)]
+    return out
 
 
 def unrecognized_cells(header, rows):
@@ -450,6 +464,7 @@ def main():
     records = parse_records(header, rows)
     print(f'parsed {len(records)} records')
     report_unrecognized('Xylazine', unrecognized_cells(header, rows))
+    report_contradictions('Xylazine', contradictions(header, rows))
 
     dashboard_data = build_dashboard_data(records)
     photos_by_lot = build_photos_by_lot(records, photos_dir, hosted_dir, lotkey)
