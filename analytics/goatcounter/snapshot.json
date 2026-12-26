@@ -1,69 +1,69 @@
 {
-  "pulled_at": "2026-12-19T01:36:01Z",
+  "pulled_at": "2026-12-26T01:36:03Z",
   "period_start": "2026-08-01T00:00:00Z",
-  "period_end": "2026-12-19T01:35:50Z",
-  "total_pageviews": 1016,
-  "total_events": 138,
+  "period_end": "2026-12-26T01:35:58Z",
+  "total_pageviews": 1100,
+  "total_events": 147,
   "pages": [
     {
       "path": "/test_strip_dashboard",
       "title": "Lieberman Lab \u2014 Test Strip Lot Checking Program",
       "is_event": false,
-      "count": 354
+      "count": 380
     },
     {
       "path": "/test_strip_dashboard/fts.html",
       "title": "FTS Lot Characteristics \u2014 Lieberman Lab",
       "is_event": false,
-      "count": 299
+      "count": 315
     },
     {
       "path": "/test_strip_dashboard/xts.html",
       "title": "XTS Lot Characteristics (DRAFT) \u2014 Lieberman Lab",
       "is_event": false,
-      "count": 166
+      "count": 178
     },
     {
       "path": "/test_strip_dashboard/mts.html",
       "title": "MTS Lot Characteristics (DRAFT) \u2014 Lieberman Lab",
       "is_event": false,
-      "count": 50
+      "count": 66
     },
     {
       "path": "fts-view-matrix",
       "title": "FTS view: matrix",
       "is_event": true,
-      "count": 44
+      "count": 45
     },
     {
       "path": "xts-view-matrix",
       "title": "XTS view: matrix",
       "is_event": true,
-      "count": 25
+      "count": 27
     },
     {
       "path": "fts-view-log",
       "title": "FTS view: log",
       "is_event": true,
-      "count": 25
+      "count": 26
     },
     {
       "path": "fts-view-lots",
       "title": "FTS view: lots",
       "is_event": true,
-      "count": 15
+      "count": 16
     },
     {
       "path": "xts-view-log",
       "title": "XTS view: log",
       "is_event": true,
-      "count": 12
+      "count": 13
     },
     {
       "path": "xts-view-lots",
       "title": "XTS view: lots",
       "is_event": true,
-      "count": 10
+      "count": 11
     },
     {
       "path": "/test_strip_dashboard/methodology.html",
@@ -75,13 +75,43 @@
       "path": "mts-view-lots",
       "title": "MTS view: lots",
       "is_event": true,
-      "count": 3
+      "count": 4
     },
     {
       "path": "mts-view-matrix",
       "title": "MTS view: matrix",
       "is_event": true,
-      "count": 3
+      "count": 4
+    },
+    {
+      "path": "/test_strip_dashboard/xts.html?v=1222e",
+      "title": "XTS Lot Characteristics (DRAFT) \u2014 Lieberman Lab",
+      "is_event": false,
+      "count": 1
+    },
+    {
+      "path": "/test_strip_dashboard/xts.html?v=1222d",
+      "title": "XTS Lot Characteristics (DRAFT) \u2014 Lieberman Lab",
+      "is_event": false,
+      "count": 1
+    },
+    {
+      "path": "/test_strip_dashboard/xts.html?v=1222c",
+      "title": "XTS Lot Characteristics (DRAFT) \u2014 Lieberman Lab",
+      "is_event": false,
+      "count": 1
+    },
+    {
+      "path": "/test_strip_dashboard/xts.html?v=1222b",
+      "title": "XTS Lot Characteristics (DRAFT) \u2014 Lieberman Lab",
+      "is_event": false,
+      "count": 1
+    },
+    {
+      "path": "/test_strip_dashboard/xts.html?v=1222",
+      "title": "XTS Lot Characteristics (DRAFT) \u2014 Lieberman Lab",
+      "is_event": false,
+      "count": 1
     },
     {
       "path": "mts-view-log",
